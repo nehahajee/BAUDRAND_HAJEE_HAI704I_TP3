@@ -14,7 +14,7 @@ public class Assemblage {
     @Bean
     public List<Hotel> hotels(RestClient.Builder builder, AgenceProprietes proprietes){
         return proprietes.hotels().stream()
-                .map(h ->(Hotel) new ClientHotel(builder, h.nom(), h.base(), proprietes.delai()))
+                .map(h ->(Hotel) new ClientHotel(builder, h.nom(), h.base(), proprietes.delai(), proprietes.secret()))
                 .toList();
     }
 

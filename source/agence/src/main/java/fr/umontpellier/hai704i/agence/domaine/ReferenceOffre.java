@@ -7,6 +7,7 @@ import java.util.Optional;
  * La référence d'une offre publiée par l'agence : le nom de l'hôtel dans l'agence,
  * suivi de l'identifiant de l'offre chez cet hôtel (ex. "saint-roch-O-1001").
  * Deux hôtels peuvent employer le même identifiant ; la référence, elle, est unique (A7.3).
+ * Le même format sert pour les réservations (ex. "peyrou-B-1001").
  */
 public record ReferenceOffre(String hotel, String id) {
 

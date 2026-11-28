@@ -1,0 +1,23 @@
+# A7.1 - Côté HÔTEL saint-roch, avec le secret de agence-sud : la réservation suivante n'existe pas
+# Attendu : 404 : le rejeu n'a pas créé de seconde réservation (B-1001 est la seule)
+# Hôtels  : peyrou -> localhost:8101 ; saint-roch -> localhost:8102 (hôtel d'Ethan, A5 : Bearer + Idempotency-Key)
+# Agences : 8201 agence-sud (secret s3cr3t-sud, marge 10 %) ; 8202 (secret faux) ; 8203 agence-nord (s3cr3t-nord, marge 25 %)
+
+$ curl -v 'http://localhost:8102/api/v1/bookings/B-1002' '-H' 'Authorization: Bearer s3cr3t-sud'
+
+* Connected to localhost (::1) port 8102
+> GET /api/v1/bookings/B-1002 HTTP/1.1
+> Host: localhost:8102
+> User-Agent: curl/8.7.1
+> Accept: */*
+> Authorization: Bearer s3cr3t-sud
+> 
+< HTTP/1.1 404 
+< Content-Type: application/problem+json
+< Transfer-Encoding: chunked
+< Date: Sat, 28 Nov 2026 22:16:12 GMT
+< 
+{ [171 bytes data]
+* Connection #0 to host localhost left intact
+{"detail":"La reservation d'id B-1002 n'existe pas","instance":"/api/v1/bookings/B-1002","status":404,"title":"Ressource introuvable","type":"urn:hotel:introuvable"}
+

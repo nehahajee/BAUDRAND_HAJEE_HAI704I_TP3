@@ -1,0 +1,26 @@
+# A7.1 - Référence d'offre qui ne désigne aucun hôtel de l'agence
+# Attendu : 404 urn:agence:offre-inconnue, décidé par l'agence
+# Hôtels  : peyrou -> localhost:8101 ; saint-roch -> localhost:8102 (hôtel d'Ethan, A5 : Bearer + Idempotency-Key)
+# Agences : 8201 agence-sud (secret s3cr3t-sud, marge 10 %) ; 8202 (secret faux) ; 8203 agence-nord (s3cr3t-nord, marge 25 %)
+
+$ curl -v '-X' 'POST' 'http://localhost:8201/api/v1/bookings' '-H' 'Content-Type: application/json' '-H' 'Idempotency-Key: demo-a7-4' '-d' '{"offerId":"inconnu-O-1001","nbPersons":1,"firstName":"Ada","lastName":"Lovelace"}'
+
+* Connected to localhost (::1) port 8201
+> POST /api/v1/bookings HTTP/1.1
+> Host: localhost:8201
+> User-Agent: curl/8.7.1
+> Accept: */*
+> Content-Type: application/json
+> Idempotency-Key: demo-a7-4
+> Content-Length: 82
+> 
+} [82 bytes data]
+< HTTP/1.1 404 
+< Content-Type: application/problem+json
+< Transfer-Encoding: chunked
+< Date: Sat, 28 Nov 2026 22:16:12 GMT
+< 
+{ [194 bytes data]
+* Connection #0 to host localhost left intact
+{"detail":"aucune offre de référence inconnu-O-1001 dans cette agence","instance":"/api/v1/bookings","status":404,"title":"Offre inconnue de l'agence","type":"urn:agence:offre-inconnue"}
+

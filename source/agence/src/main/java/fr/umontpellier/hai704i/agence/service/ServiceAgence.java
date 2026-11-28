@@ -6,6 +6,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import fr.umontpellier.hai704i.agence.domaine.CreationReservation;
+import fr.umontpellier.hai704i.agence.domaine.DemandeReservation;
 import fr.umontpellier.hai704i.agence.domaine.Incident;
 import fr.umontpellier.hai704i.agence.domaine.Marge;
 import fr.umontpellier.hai704i.agence.domaine.ResultatRecherche;
@@ -13,6 +15,7 @@ import org.springframework.stereotype.Service;
 
 import fr.umontpellier.hai704i.agence.domaine.Offre;
 import fr.umontpellier.hai704i.agence.domaine.ReferenceOffre;
+import fr.umontpellier.hai704i.agence.domaine.Reservation;
 
 /**
  * La logique de l'agence. Elle ne connaît que l'interface {@link Hotel} :
@@ -63,6 +66,32 @@ public class ServiceAgence {
         ReferenceOffre ref = ReferenceOffre.lire(reference, hotelsParNom.keySet())
                 .orElseThrow(() -> new OffreInconnue(reference));
         return avecMarge(hotelsParNom.get(ref.hotel()).offre(ref.id()));
+    }
+
+    /**
+     * Réserve l'offre désignée par sa référence d'agence, auprès du bon hôtel (A7.1).
+     * La clé d'idempotence n'est ni créée ni modifiée ici : c'est celle du comparateur (A5.2.3).
+     *
+     * @param referenceOffre la référence publiée par l'agence, par exemple "saint-roch-O-1001"
+     */
+    public CreationReservation reserver(String referenceOffre, int nbPersons, String firstName,
+                                        String lastName, String cleIdempotence) {
+        ReferenceOffre ref = ReferenceOffre.lire(referenceOffre, hotelsParNom.keySet())
+                .orElseThrow(() -> new OffreInconnue(referenceOffre));
+        CreationReservation creation = hotelsParNom.get(ref.hotel()).reserver(
+                new DemandeReservation(ref.id(), nbPersons, firstName, lastName), cleIdempotence);
+        return new CreationReservation(avecMarge(creation.reservation()), creation.rejeu());
+    }
+
+    /** @param reference la référence de réservation publiée par l'agence, par exemple "peyrou-B-1001" */
+    public Reservation reservation(String reference) {
+        ReferenceOffre ref = ReferenceOffre.lire(reference, hotelsParNom.keySet())
+                .orElseThrow(() -> new ReservationInconnue(reference));
+        return avecMarge(hotelsParNom.get(ref.hotel()).reservation(ref.id()));
+    }
+
+    private Reservation avecMarge(Reservation reservation) {
+        return reservation.avecPrix(marge.appliquer(reservation.price()));
     }
 
     private Offre avecMarge(Offre offre) {
