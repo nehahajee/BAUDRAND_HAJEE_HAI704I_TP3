@@ -19,4 +19,10 @@ public record Offre(String id,
                     boolean breakfast,
                     LocalDate arrivalDate,
                     LocalDate departureDate) {
+
+    /** Une copie de l'offre avec un autre prix : un record ne se modifie pas. */
+    public Offre avecPrix(BigDecimal nouveauPrix) {
+        return new Offre(id, hotelName, hotel, city, nouveauPrix, nbPersons, nbBeds,
+                breakfast, arrivalDate, departureDate);
+    }
 }

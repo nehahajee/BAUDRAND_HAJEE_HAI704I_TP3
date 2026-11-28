@@ -1,0 +1,23 @@
+# A7.2 - La même chambre publiée par une agence à 10 % de marge
+# Attendu : price = 97.90 (89.00 x 1.10) ; le prix de base 89.00 n'apparaît nulle part
+# Hôtel   : peyrou -> localhost:8101 (Hotel du Peyrou) ; saint-roch -> localhost:8102
+# Agences : localhost:8201 (agence.marge-pourcent=10, valeur par défaut)
+#           localhost:8202 (même jar, lancé avec --agence.marge-pourcent=25)
+
+$ curl -v http://localhost:8201/api/v1/offers/peyrou-O-1001
+
+* Connected to localhost (::1) port 8201
+> GET /api/v1/offers/peyrou-O-1001 HTTP/1.1
+> Host: localhost:8201
+> User-Agent: curl/8.7.1
+> Accept: */*
+> 
+< HTTP/1.1 200 
+< Content-Type: application/json
+< Content-Length: 185
+< Date: Sat, 28 Nov 2026 22:05:17 GMT
+< 
+{ [185 bytes data]
+* Connection #0 to host localhost left intact
+{"id":"peyrou-O-1001","hotelName":"Hotel du Peyrou","city":"Montpellier","price":97.90,"nbPersons":2,"nbBeds":1,"breakfast":true,"arrivalDate":"2026-12-12","departureDate":"2026-12-14"}
+

@@ -1,0 +1,23 @@
+# A7.2 - Le prix de l'offre O-1001 CHEZ L'HÔTEL (référence pour la suite)
+# Attendu : price = 89.00
+# Hôtel   : peyrou -> localhost:8101 (Hotel du Peyrou) ; saint-roch -> localhost:8102
+# Agences : localhost:8201 (agence.marge-pourcent=10, valeur par défaut)
+#           localhost:8202 (même jar, lancé avec --agence.marge-pourcent=25)
+
+$ curl -v http://localhost:8101/api/v1/offers/O-1001
+
+* Connected to localhost (::1) port 8101
+> GET /api/v1/offers/O-1001 HTTP/1.1
+> Host: localhost:8101
+> User-Agent: curl/8.7.1
+> Accept: */*
+> 
+< HTTP/1.1 200 
+< Content-Type: application/json
+< Content-Length: 262
+< Date: Sat, 28 Nov 2026 22:05:17 GMT
+< 
+{ [262 bytes data]
+* Connection #0 to host localhost left intact
+{"id":"O-1001","price":89.00,"nbPersons":2,"city":"Montpellier","nbBeds":1,"breakfast":true,"arrivalDate":"2026-12-12","departureDate":"2026-12-14","available":true,"hotelName":"Hotel du Peyrou","pictureLink":"http://localhost:8101/api/v1/offers/O-1001/picture"}
+

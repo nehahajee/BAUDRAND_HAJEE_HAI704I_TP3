@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import fr.umontpellier.hai704i.agence.domaine.Incident;
+import fr.umontpellier.hai704i.agence.domaine.Marge;
 import fr.umontpellier.hai704i.agence.domaine.ResultatRecherche;
 import org.springframework.stereotype.Service;
 
@@ -19,7 +20,8 @@ import fr.umontpellier.hai704i.agence.domaine.ReferenceOffre;
  *
  * Elle interroge tous les hôtels configurés et rend un résultat partiel si certains
  * sont en panne (A6.3). Elle retrouve l'hôtel d'une offre grâce à sa référence (A7.3).
- * La marge (A7.2) viendra ici.
+ * Le prix qu'elle rend est toujours celui de l'agence, marge comprise (A7.2) :
+ * le prix de l'hôtel ne sort pas de ce service.
  */
 @Service
 public class ServiceAgence {
@@ -27,9 +29,11 @@ public class ServiceAgence {
     private final List<Hotel> hotels;
     /** Les mêmes hôtels, retrouvables par leur nom : c'est le préfixe des références. */
     private final Map<String, Hotel> hotelsParNom = new LinkedHashMap<>();
+    private final Marge marge;
 
-    public ServiceAgence(List<Hotel> hotels) {
+    public ServiceAgence(List<Hotel> hotels, Marge marge) {
         this.hotels = new ArrayList<>(hotels);
+        this.marge = marge;
         for (Hotel hotel : hotels) {
             hotelsParNom.put(hotel.nom(), hotel);
         }
@@ -40,7 +44,9 @@ public class ServiceAgence {
         List<Incident> incidents = new ArrayList<>();
         for (Hotel hotel : hotels) {
             try {
-                offres.addAll(hotel.chercher(ville, arrivee, depart, personnes));
+                for (Offre offre : hotel.chercher(ville, arrivee, depart, personnes)) {
+                    offres.add(avecMarge(offre));
+                }
             } catch (HotelIndisponible e) {
                 // pas de throw : la panne d'un hôtel ne fait pas perdre les offres des autres
                 incidents.add(new Incident(hotel.nom(), e.getNature(), e.getMessage()));
@@ -56,6 +62,10 @@ public class ServiceAgence {
     public Offre offre(String reference) {
         ReferenceOffre ref = ReferenceOffre.lire(reference, hotelsParNom.keySet())
                 .orElseThrow(() -> new OffreInconnue(reference));
-        return hotelsParNom.get(ref.hotel()).offre(ref.id());
+        return avecMarge(hotelsParNom.get(ref.hotel()).offre(ref.id()));
+    }
+
+    private Offre avecMarge(Offre offre) {
+        return offre.avecPrix(marge.appliquer(offre.price()));
     }
 }
