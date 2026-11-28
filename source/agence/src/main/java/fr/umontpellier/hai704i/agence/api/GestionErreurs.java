@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import fr.umontpellier.hai704i.agence.service.HotelIndisponible;
+import fr.umontpellier.hai704i.agence.service.OffreInconnue;
 import fr.umontpellier.hai704i.agence.domaine.Panne;
 import fr.umontpellier.hai704i.agence.service.RefusHotel;
 
@@ -27,6 +28,15 @@ public class GestionErreurs extends ResponseEntityExceptionHandler {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
         pd.setType(URI.create("urn:agence:refus-hotel"));
         pd.setTitle("Refus de l'hôtel");
+        return pd;
+    }
+
+    /** La référence ne désigne aucun hôtel de l'agence : c'est l'agence qui répond 404, sans appeler d'hôtel (A7.3). */
+    @ExceptionHandler(OffreInconnue.class)
+    ProblemDetail offreInconnue(OffreInconnue e) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+        pd.setType(URI.create("urn:agence:offre-inconnue"));
+        pd.setTitle("Offre inconnue de l'agence");
         return pd;
     }
 

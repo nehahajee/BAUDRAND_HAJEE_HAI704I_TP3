@@ -1,0 +1,23 @@
+# A7.3 - Identifiant brut d'un hôtel, sans préfixe : ambigu, donc refusé
+# Attendu : 404 type urn:agence:offre-inconnue
+# Hôtels  : peyrou -> localhost:8101 (Hotel du Peyrou) ; saint-roch -> localhost:8102 (Hotel Saint-Roch)
+#           les deux hôtels emploient les MÊMES identifiants d'offre (O-1001, O-1002, ...)
+# Agence  : localhost:8201 (configuration par défaut : agence.hotels[0]=peyrou, agence.hotels[1]=saint-roch)
+
+$ curl -v http://localhost:8201/api/v1/offers/O-1001
+
+* Connected to localhost (::1) port 8201
+> GET /api/v1/offers/O-1001 HTTP/1.1
+> Host: localhost:8201
+> User-Agent: curl/8.7.1
+> Accept: */*
+> 
+< HTTP/1.1 404 
+< Content-Type: application/problem+json
+< Transfer-Encoding: chunked
+< Date: Sat, 28 Nov 2026 21:22:25 GMT
+< 
+{ [191 bytes data]
+* Connection #0 to host localhost left intact
+{"detail":"aucune offre de référence O-1001 dans cette agence","instance":"/api/v1/offers/O-1001","status":404,"title":"Offre inconnue de l'agence","type":"urn:agence:offre-inconnue"}
+
