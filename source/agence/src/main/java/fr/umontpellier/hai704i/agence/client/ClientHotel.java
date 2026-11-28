@@ -55,7 +55,7 @@ public class ClientHotel implements Hotel {
             throw new HotelIndisponible(Panne.ERREUR_SERVEUR, "nom: " + nom +
                     "(" + base + "): " + " a répondu " + reponse.getStatusCode().value() + " sans liste d'offres");
         }
-        return page.elements().stream().map(ClientHotel::versDomaine).toList();
+        return page.elements().stream().map(this::versDomaine).toList();
     }
 
     @Override
@@ -78,8 +78,8 @@ public class ClientHotel implements Hotel {
     }
 
     /** Le JSON de l'hôtel devient une offre du domaine : seul le client connaît les deux. */
-    private static Offre versDomaine(OffreHotelVue v) {
-        return new Offre(v.id(), v.hotelName(), v.city(), v.price(), v.nbPersons(),
+    private Offre versDomaine(OffreHotelVue v) {
+        return new Offre(v.id(), v.hotelName(), this.nom(), v.city(), v.price(), v.nbPersons(),
                 v.nbBeds(), v.breakfast(), v.arrivalDate(), v.departureDate());
     }
 
