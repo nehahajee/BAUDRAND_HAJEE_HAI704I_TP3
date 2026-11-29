@@ -1,0 +1,34 @@
+% Ethan.
+\section{Bonus D --- Cache et requêtes conditionnelles}
+
+\paragraph{De 200 à 304.} La photo d'une offre porte un \code{ETag} (empreinte SHA-256 du fichier, §~A2). Le client qui la redemande en présentant cet \code{ETag} dans \code{If-None-Match} reçoit 304, sans corps (relevés \code{D1\_200\_photo} et \code{D1\_304\_photo}) :
+
+\begin{http}
+GET /api/v1/offers/O-1001/picture
+HTTP/1.1 200
+Cache-Control: max-age=86400, public
+ETag: "5c58ca41...89f51"
+Content-Length: 119382
+
+GET /api/v1/offers/O-1001/picture       If-None-Match: "5c58ca41...89f51"
+HTTP/1.1 304
+Cache-Control: max-age=86400, public
+ETag: "5c58ca41...89f51"
+\end{http}
+
+\paragraph{Mesure.} Dix requêtes de chaque sorte, hôtel en local (\code{curl -w}, relevé \code{D2\_mesure}) :
+
+\begin{center}
+\begin{tabular}{lrr}
+  \toprule
+  & Octets reçus (en-têtes + corps) & Temps moyen \\
+  \midrule
+  Sans condition (200)        & 119\,598 & 2,88 ms \\
+  Avec \code{If-None-Match} (304) & 166  & 1,73 ms \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+La requête conditionnelle économise 99,9\,\% des octets. Le gain de temps est réel mais faible ici, car tout passe par la boucle locale ; sur un vrai réseau, il serait proportionnel aux 119~Ko évités.
+
+\paragraph{En-tête de cache.} Seule la photo reçoit \code{Cache-Control: max-age=86400, public}. Elle ne change presque jamais et n'est liée à aucun client : n'importe quel cache peut la garder un jour sans la redemander, et passé ce délai l'\code{ETag} permet de la revalider pour le prix d'un 304.

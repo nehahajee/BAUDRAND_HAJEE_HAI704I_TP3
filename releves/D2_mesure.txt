@@ -1,0 +1,30 @@
+Mesure (bonus D2) : GET http://localhost:8102/api/v1/offers/O-1001/picture, 10 fois sans condition puis 10 fois avec If-None-Match: "5c58ca41debc23c02d6b0a796d41da48197113196da95c59168bb38c2a589f51"
+Hôtel lancé en local (localhost:8102). Colonnes : code HTTP, octets d'en-têtes reçus, octets de corps reçus, temps total (s)
+
+--- sans condition
+200 216 119382 0.005290
+200 216 119382 0.003334
+200 216 119382 0.003484
+200 216 119382 0.002894
+200 216 119382 0.002755
+200 216 119382 0.002366
+200 216 119382 0.002231
+200 216 119382 0.002221
+200 216 119382 0.002230
+200 216 119382 0.001992
+
+--- avec If-None-Match
+304 166 0 0.001793
+304 166 0 0.001685
+304 166 0 0.001797
+304 166 0 0.002044
+304 166 0 0.001670
+304 166 0 0.001676
+304 166 0 0.001566
+304 166 0 0.001568
+304 166 0 0.001505
+304 166 0 0.001977
+
+--- moyennes
+sans condition  : 119598 octets reçus, 2.88 ms
+avec condition  : 166 octets reçus, 1.73 ms

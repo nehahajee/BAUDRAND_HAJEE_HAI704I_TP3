@@ -1,11 +1,13 @@
 package fr.umontpellier.hai704i.hotel.api;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
 import fr.umontpellier.hai704i.hotel.domaine.Photo;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -63,11 +65,13 @@ public class OffresController {
         return OffreVue.depuis(service.parId(id), base(), hotelName);
     }
 
+
     @GetMapping(value = "/{id}/picture", produces = MediaType.IMAGE_JPEG_VALUE)
     public ResponseEntity<byte[]> lireImage(@PathVariable String id) {
         Photo photo = service.lirePhoto(id);
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_JPEG)
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePublic())
                 .eTag(photo.empreinte())
                 .body(photo.contenu());
     }

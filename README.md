@@ -151,6 +151,17 @@ Chaque hôtel démarre avec ces offres (prix de l'hôtel, avant la marge de l'ag
 
 Les agences publient ces offres préfixées par l'hôtel (`peyrou-O-1001`).
 
+# Bonus réalisé
+
+**D — Cache et requêtes conditionnelles**, sur la photo d'une offre. Avec un hôtel lancé :
+
+```bash
+curl -sv -o /dev/null http://localhost:8101/api/v1/offers/O-1001/picture
+curl -sv -o /dev/null -H 'If-None-Match: "<ETag reçu>"' http://localhost:8101/api/v1/offers/O-1001/picture
+```
+
+La première rend 200 avec `ETag` et `Cache-Control: max-age=86400, public`. La seconde rend 304, sans corps.
+
 # Environnement de développement
 
 - Ethan : IntelliJ IDEA 2024.3.2.2 ; construction et lancement en ligne de commande (wrapper Maven)
