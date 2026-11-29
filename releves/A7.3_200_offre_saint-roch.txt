@@ -1,0 +1,23 @@
+# A7.3 - Consultation de saint-roch-O-1001 (nom d'hôtel qui contient lui-même un tiret)
+# Attendu : 200, hotelName = Hotel Saint-Roch (l'agence a interrogé l'hôtel saint-roch, pas peyrou)
+# Hôtels  : peyrou -> localhost:8101 (Hotel du Peyrou) ; saint-roch -> localhost:8102 (Hotel Saint-Roch)
+#           les deux hôtels emploient les MÊMES identifiants d'offre (O-1001, O-1002, ...)
+# Agence  : localhost:8201 (configuration par défaut : agence.hotels[0]=peyrou, agence.hotels[1]=saint-roch)
+
+$ curl -v http://localhost:8201/api/v1/offers/saint-roch-O-1001
+
+* Connected to localhost (::1) port 8201
+> GET /api/v1/offers/saint-roch-O-1001 HTTP/1.1
+> Host: localhost:8201
+> User-Agent: curl/8.7.1
+> Accept: */*
+> 
+< HTTP/1.1 200 
+< Content-Type: application/json
+< Content-Length: 190
+< Date: Sat, 28 Nov 2026 21:22:25 GMT
+< 
+{ [190 bytes data]
+* Connection #0 to host localhost left intact
+{"id":"saint-roch-O-1001","hotelName":"Hotel Saint-Roch","city":"Montpellier","price":89.00,"nbPersons":2,"nbBeds":1,"breakfast":true,"arrivalDate":"2026-12-12","departureDate":"2026-12-14"}
+

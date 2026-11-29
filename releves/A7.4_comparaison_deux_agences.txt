@@ -1,0 +1,34 @@
+# A7.4 / A7.5 - Le comparateur interroge deux agences, agrège leurs offres et les classe par prix
+# Attendu : la même chambre (ex. peyrou-O-1001) apparaît deux fois, à deux prix (97.90 et 111.25)
+# Hôtels      : peyrou -> localhost:8101 ; saint-roch -> localhost:8102 (mêmes identifiants d'offre)
+# Agences     : agence-sud  -> localhost:8201 (marge 10 %, secret s3cr3t-sud)
+#               agence-nord -> localhost:8202 (même jar, --agence.marge-pourcent=25 --agence.secret=s3cr3t-nord)
+# Comparateur : java -jar target/comparateur.jar (agences configurées dans application.properties, délai 5 s)
+# Saisie      : 1 (comparer), ville Montpellier, dates et personnes vides, 0 (quitter)
+
+$ java -jar target/comparateur.jar
+Comparateur d'offres -- agences : agence-sud, agence-nord
+
+1. comparer les offres des agences
+0. quitter
+> ville (vide = toutes) : arrivée AAAA-MM-JJ (vide = indifférent) : départ  AAAA-MM-JJ (vide = indifférent) : nombre de personnes (vide = indifférent) : 
+   N°  AGENCE       RÉFÉRENCE            HÔTEL              VILLE             PRIX  PERS  SÉJOUR                 
+    1  agence-sud   peyrou-O-1003        Hotel du Peyrou    Montpellier      75.90     1  2026-12-19 -> 2026-12-21
+    2  agence-sud   saint-roch-O-1003    Hotel Saint-Roch   Montpellier      75.90     1  2026-12-19 -> 2026-12-21
+    3  agence-nord  peyrou-O-1003        Hotel du Peyrou    Montpellier      86.25     1  2026-12-19 -> 2026-12-21
+    4  agence-nord  saint-roch-O-1003    Hotel Saint-Roch   Montpellier      86.25     1  2026-12-19 -> 2026-12-21
+    5  agence-sud   peyrou-O-1001        Hotel du Peyrou    Montpellier      97.90     2  2026-12-12 -> 2026-12-14
+    6  agence-sud   saint-roch-O-1001    Hotel Saint-Roch   Montpellier      97.90     2  2026-12-12 -> 2026-12-14
+    7  agence-nord  peyrou-O-1001        Hotel du Peyrou    Montpellier     111.25     2  2026-12-12 -> 2026-12-14
+    8  agence-nord  saint-roch-O-1001    Hotel Saint-Roch   Montpellier     111.25     2  2026-12-12 -> 2026-12-14
+    9  agence-sud   peyrou-O-1002        Hotel du Peyrou    Montpellier     141.90     4  2026-12-12 -> 2026-12-14
+   10  agence-sud   saint-roch-O-1002    Hotel Saint-Roch   Montpellier     141.90     4  2026-12-12 -> 2026-12-14
+   11  agence-nord  peyrou-O-1002        Hotel du Peyrou    Montpellier     161.25     4  2026-12-12 -> 2026-12-14
+   12  agence-nord  saint-roch-O-1002    Hotel Saint-Roch   Montpellier     161.25     4  2026-12-12 -> 2026-12-14
+  12 offre(s), de la moins chère à la plus chère
+
+1. comparer les offres des agences
+0. quitter
+> 
+au revoir
+temps total (comparateur, démarrage compris) : 1.60

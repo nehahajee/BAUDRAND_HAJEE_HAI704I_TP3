@@ -1,0 +1,26 @@
+# A7.1 - Corps JSON lisible mais inacceptable (nbPersons = 0, prénom vide)
+# Attendu : 422 qui nomme les champs fautifs
+# Hôtels  : peyrou -> localhost:8101 ; saint-roch -> localhost:8102 (hôtel d'Ethan, A5 : Bearer + Idempotency-Key)
+# Agences : 8201 agence-sud (secret s3cr3t-sud, marge 10 %) ; 8202 (secret faux) ; 8203 agence-nord (s3cr3t-nord, marge 25 %)
+
+$ curl -v '-X' 'POST' 'http://localhost:8201/api/v1/bookings' '-H' 'Content-Type: application/json' '-H' 'Idempotency-Key: demo-a7-5' '-d' '{"offerId":"peyrou-O-1002","nbPersons":0,"firstName":"","lastName":"Lovelace"}'
+
+* Connected to localhost (::1) port 8201
+> POST /api/v1/bookings HTTP/1.1
+> Host: localhost:8201
+> User-Agent: curl/8.7.1
+> Accept: */*
+> Content-Type: application/json
+> Idempotency-Key: demo-a7-5
+> Content-Length: 78
+> 
+} [78 bytes data]
+< HTTP/1.1 422 
+< Content-Type: application/problem+json
+< Transfer-Encoding: chunked
+< Date: Sat, 28 Nov 2026 22:16:12 GMT
+< 
+{ [290 bytes data]
+* Connection #0 to host localhost left intact
+{"detail":"firstName : le prénom doit compter de 2 à 60 caractères ; nbPersons : le nombre de personnes doit être supérieur à 0 ; firstName : le prénom est obligatoire","instance":"/api/v1/bookings","status":422,"title":"Demande invalide","type":"urn:agence:demande-invalide"}
+

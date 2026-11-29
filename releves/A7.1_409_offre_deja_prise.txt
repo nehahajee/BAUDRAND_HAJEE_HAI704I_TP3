@@ -1,0 +1,26 @@
+# A7.1 - La même offre, avec une AUTRE clé : nouvelle demande, mais la chambre est déjà prise
+# Attendu : 409 (refus de l'hôtel, relayé) et non 404 : l'offre existe, son état ne permet pas la demande
+# Hôtels  : peyrou -> localhost:8101 ; saint-roch -> localhost:8102 (hôtel d'Ethan, A5 : Bearer + Idempotency-Key)
+# Agences : 8201 agence-sud (secret s3cr3t-sud, marge 10 %) ; 8202 (secret faux) ; 8203 agence-nord (s3cr3t-nord, marge 25 %)
+
+$ curl -v '-X' 'POST' 'http://localhost:8201/api/v1/bookings' '-H' 'Content-Type: application/json' '-H' 'Idempotency-Key: demo-a7-2' '-d' '{"offerId":"saint-roch-O-1001","nbPersons":2,"firstName":"Ada","lastName":"Lovelace"}'
+
+* Connected to localhost (::1) port 8201
+> POST /api/v1/bookings HTTP/1.1
+> Host: localhost:8201
+> User-Agent: curl/8.7.1
+> Accept: */*
+> Content-Type: application/json
+> Idempotency-Key: demo-a7-2
+> Content-Length: 85
+> 
+} [85 bytes data]
+< HTTP/1.1 409 
+< Content-Type: application/problem+json
+< Transfer-Encoding: chunked
+< Date: Sat, 28 Nov 2026 22:16:12 GMT
+< 
+{ [150 bytes data]
+* Connection #0 to host localhost left intact
+{"detail":"L'offre n'est pas disponible","instance":"/api/v1/bookings","status":409,"title":"Refus de l'hôtel","type":"urn:agence:refus-hotel"}
+

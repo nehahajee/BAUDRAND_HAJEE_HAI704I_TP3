@@ -1,0 +1,32 @@
+# A7.6 - saint-roch est lent (--hotel.latence=5s) : chaque agence le signale, le comparateur le relaie
+# Attendu : les offres de peyrou par les deux agences, et 'agence-sud / saint-roch [TROP_LENT]', 'agence-nord / saint-roch [TROP_LENT]'
+# Hôtels      : peyrou -> localhost:8101 ; saint-roch -> localhost:8102 (mêmes identifiants d'offre)
+# Agences     : agence-sud  -> localhost:8201 (marge 10 %, secret s3cr3t-sud)
+#               agence-nord -> localhost:8202 (même jar, --agence.marge-pourcent=25 --agence.secret=s3cr3t-nord)
+# Comparateur : java -jar target/comparateur.jar (agences configurées dans application.properties, délai 5 s)
+# Saisie      : 1 (comparer), ville Montpellier, dates et personnes vides, 0 (quitter)
+
+$ java -jar target/comparateur.jar
+Comparateur d'offres -- agences : agence-sud, agence-nord
+
+1. comparer les offres des agences
+0. quitter
+> ville (vide = toutes) : arrivée AAAA-MM-JJ (vide = indifférent) : départ  AAAA-MM-JJ (vide = indifférent) : nombre de personnes (vide = indifférent) : 
+   N°  AGENCE       RÉFÉRENCE            HÔTEL              VILLE             PRIX  PERS  SÉJOUR                 
+    1  agence-sud   peyrou-O-1003        Hotel du Peyrou    Montpellier      75.90     1  2026-12-19 -> 2026-12-21
+    2  agence-nord  peyrou-O-1003        Hotel du Peyrou    Montpellier      86.25     1  2026-12-19 -> 2026-12-21
+    3  agence-sud   peyrou-O-1001        Hotel du Peyrou    Montpellier      97.90     2  2026-12-12 -> 2026-12-14
+    4  agence-nord  peyrou-O-1001        Hotel du Peyrou    Montpellier     111.25     2  2026-12-12 -> 2026-12-14
+    5  agence-sud   peyrou-O-1002        Hotel du Peyrou    Montpellier     141.90     4  2026-12-12 -> 2026-12-14
+    6  agence-nord  peyrou-O-1002        Hotel du Peyrou    Montpellier     161.25     4  2026-12-12 -> 2026-12-14
+  6 offre(s), de la moins chère à la plus chère
+
+  N'ont pas répondu :
+    - agence-sud / saint-roch [TROP_LENT] Erreur de nature: TROP_LENT, nom: saint-roch(http://localhost:8102):Request cancelled
+    - agence-nord / saint-roch [TROP_LENT] Erreur de nature: TROP_LENT, nom: saint-roch(http://localhost:8102):Request cancelled
+
+1. comparer les offres des agences
+0. quitter
+> 
+au revoir
+temps total (comparateur, démarrage compris) : 5.63
