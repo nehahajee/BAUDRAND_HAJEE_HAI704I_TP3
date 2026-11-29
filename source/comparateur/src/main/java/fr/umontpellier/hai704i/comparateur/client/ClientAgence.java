@@ -11,14 +11,18 @@ import java.util.function.Supplier;
 
 import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
 import org.springframework.boot.http.client.HttpClientSettings;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
+import fr.umontpellier.hai704i.comparateur.domaine.CreationReservation;
 import fr.umontpellier.hai704i.comparateur.domaine.Incident;
 import fr.umontpellier.hai704i.comparateur.domaine.OffreComparee;
 import fr.umontpellier.hai704i.comparateur.domaine.Panne;
+import fr.umontpellier.hai704i.comparateur.domaine.ReservationComparee;
 import fr.umontpellier.hai704i.comparateur.domaine.ResultatAgence;
 import fr.umontpellier.hai704i.comparateur.service.Agence;
 import fr.umontpellier.hai704i.comparateur.service.AgenceIndisponible;
@@ -72,6 +76,53 @@ public class ClientAgence implements Agence {
         return new ResultatAgence(offres, incidents);
     }
 
+    @Override
+    public OffreComparee offre(String reference) {
+        var reponse = appeler(() -> client.get()
+                .uri("/api/v1/offers/{ref}", reference)
+                .retrieve()
+                .toEntity(OffreAgenceVue.class));
+        OffreAgenceVue v = reponse.getBody();
+        if (v == null) {
+            throw new AgenceIndisponible(Panne.ERREUR_SERVEUR,
+                    nom + " (" + base + ") a répondu " + reponse.getStatusCode().value() + " sans offre");
+        }
+        return versDomaine(v);
+    }
+
+    @Override
+    public CreationReservation reserver(String referenceOffre, int nbPersons, String firstName,
+                                        String lastName, String cleIdempotence) {
+        var reponse = appeler(() -> client.post()
+                .uri("/api/v1/bookings")
+                .header("Idempotency-Key", cleIdempotence)
+                .body(new DemandeReservationAgence(referenceOffre, nbPersons, firstName, lastName))
+                .retrieve()
+                .toEntity(ReservationAgenceVue.class));
+        // 201 : créée ; 200 : l'agence (et l'hôtel) ont reconnu la clé, rien n'a été créé
+        boolean rejeu = reponse.getStatusCode().isSameCodeAs(HttpStatus.OK);
+        return new CreationReservation(reservationDepuis(reponse), rejeu);
+    }
+
+    @Override
+    public ReservationComparee reservation(String reference) {
+        var reponse = appeler(() -> client.get()
+                .uri("/api/v1/bookings/{ref}", reference)
+                .retrieve()
+                .toEntity(ReservationAgenceVue.class));
+        return reservationDepuis(reponse);
+    }
+
+    private ReservationComparee reservationDepuis(ResponseEntity<ReservationAgenceVue> reponse) {
+        ReservationAgenceVue v = reponse.getBody();
+        if (v == null) {
+            throw new AgenceIndisponible(Panne.ERREUR_SERVEUR,
+                    nom + " (" + base + ") a répondu " + reponse.getStatusCode().value() + " sans réservation");
+        }
+        return new ReservationComparee(nom, v.id(), v.offerId(), v.price(), v.nbPersons(),
+                v.firstName(), v.lastName(), v.state());
+    }
+
     private OffreComparee versDomaine(OffreAgenceVue v) {
         return new OffreComparee(nom, v.id(), v.hotelName(), v.city(), v.price(), v.nbPersons(),
                 v.nbBeds(), v.breakfast(), v.arrivalDate(), v.departureDate());
@@ -83,6 +134,7 @@ public class ClientAgence implements Agence {
             return appel.get();
         } catch (RestClientResponseException e) {
             if (e.getStatusCode().is4xxClientError()) {
+                // ex. « L'offre n'est pas disponible » (409), « aucune offre de référence ... » (404)
                 throw new RefusAgence(nom + " refuse : " + detail(e));
             }
             // 502/504 : l'agence est debout, mais aucun de ses hôtels n'a répondu

@@ -3,13 +3,17 @@ package fr.umontpellier.hai704i.comparateur.service;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
 import fr.umontpellier.hai704i.comparateur.domaine.Comparaison;
+import fr.umontpellier.hai704i.comparateur.domaine.CreationReservation;
 import fr.umontpellier.hai704i.comparateur.domaine.Incident;
 import fr.umontpellier.hai704i.comparateur.domaine.OffreComparee;
+import fr.umontpellier.hai704i.comparateur.domaine.ReservationComparee;
 import fr.umontpellier.hai704i.comparateur.domaine.ResultatAgence;
 
 /**
@@ -19,6 +23,9 @@ import fr.umontpellier.hai704i.comparateur.domaine.ResultatAgence;
  * <p>Elle interroge toutes les agences, agrège leurs offres et les classe par prix (A7.4).
  * Une agence absente ne fait pas perdre les offres des autres : elle devient un incident
  * nommé, exactement comme un hôtel absent pour l'agence (A7.6).
+ *
+ * <p>Consulter, réserver et retrouver s'adressent à UNE agence : celle qui a publié l'offre,
+ * ou celle auprès de qui la réservation a été faite (A8.2).
  */
 @Service
 public class ServiceComparateur {
@@ -30,9 +37,13 @@ public class ServiceComparateur {
             .thenComparing(OffreComparee::reference);
 
     private final List<Agence> agences;
+    private final Map<String, Agence> agencesParNom = new LinkedHashMap<>();
 
     public ServiceComparateur(List<Agence> agences) {
         this.agences = new ArrayList<>(agences);
+        for (Agence agence : agences) {
+            agencesParNom.put(agence.nom(), agence);
+        }
     }
 
     public Comparaison comparer(String ville, LocalDate arrivee, LocalDate depart, Integer personnes) {
@@ -52,6 +63,31 @@ public class ServiceComparateur {
         }
         offres.sort(PAR_PRIX);
         return new Comparaison(offres, incidents);
+    }
+
+    public OffreComparee offre(String agence, String reference) {
+        return agence(agence).offre(reference);
+    }
+
+    /**
+     * La clé d'idempotence n'est pas créée ici : c'est l'appelant qui la fournit,
+     * pour pouvoir rejouer exactement la même demande (A5.2.3).
+     */
+    public CreationReservation reserver(String agence, String referenceOffre, int nbPersons,
+                                        String firstName, String lastName, String cleIdempotence) {
+        return agence(agence).reserver(referenceOffre, nbPersons, firstName, lastName, cleIdempotence);
+    }
+
+    public ReservationComparee reservation(String agence, String reference) {
+        return agence(agence).reservation(reference);
+    }
+
+    private Agence agence(String nom) {
+        Agence agence = agencesParNom.get(nom);
+        if (agence == null) {
+            throw new AgenceInconnue(nom);
+        }
+        return agence;
     }
 
     public List<String> agences() {
