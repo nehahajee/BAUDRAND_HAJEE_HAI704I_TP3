@@ -8,9 +8,26 @@ Quoi lancer, comment, et à quoi s'attendre. Les explications sont dans le compt
 
 # Versions
 
-- JDK 17 minimum (testé avec OpenJDK 27)
-- Maven 3.10.1 (wrapper `mvnw` de `hotel/` et `agence/`) ; Maven 3.9+ installé pour `comparateur/`
+- JDK 17 minimum. Testé avec OpenJDK 27 (Ethan) et OpenJDK 25.0.1 / 26.0.2 (Neha)
+- Maven 3.9 minimum : wrapper `mvnw` de `hotel/` et `agence/` (Maven 3.10.1), Maven 3.9.11 installé pour `comparateur/`
 - Spring Boot 4.1.2, H2 2.4.240
+
+# Les projets
+
+Trois projets Maven indépendants, un par processus. Aucun ne dépend du code d'un autre : ils ne partagent que des API HTTP.
+
+```
+comparateur  --HTTP-->  agence(s)  --HTTP-->  hôtel(s)
+(CLI)                   (API REST)            (API REST, JPA/H2)
+```
+
+| Projet | Rôle | Paquetages (`src/main/java/fr/umontpellier/hai704i/...`) |
+|---|---|---|
+| `source/hotel` | publie ses offres, leurs photos et les réservations ; authentifie les agences ; persiste en JPA/H2 | `api/` (contrôleurs, `vue/`), `domaine/`, `depot/` (`memoire/`, `jpa/`), `service/`, `configuration/` |
+| `source/agence` | serveur pour le comparateur, client des hôtels : agrège les hôtels, applique sa marge, relaie les réservations | `api/` (contrôleurs, `vue/`), `client/` (RestClient), `service/`, `domaine/`, `configuration/` |
+| `source/comparateur` | client des agences, en ligne de commande : compare, consulte, réserve, retrouve | `cli/` (console), `client/` (RestClient), `service/`, `domaine/`, `configuration/` |
+
+Dans l'agence et le comparateur, seul `client/` parle HTTP ; `service/`, `domaine/` et `cli/` n'importent rien de Spring Web.
 
 # Construction
 
@@ -20,6 +37,16 @@ Les trois projets sont indépendants, dans n'importe quel ordre :
 cd source/hotel       && ./mvnw -DskipTests package && cd ../..
 cd source/agence      && ./mvnw -DskipTests package && cd ../..
 cd source/comparateur && mvn    -DskipTests package && cd ../..
+```
+
+# Tests
+
+Tests du métier, sans réseau ni base, dans chaque projet :
+
+```bash
+cd source/hotel && ./mvnw test        # 21 tests
+cd source/agence && ./mvnw test       # 25 tests
+cd source/comparateur && mvn test     # 8 tests
 ```
 
 # Lancement
@@ -48,11 +75,47 @@ java -jar target/comparateur.jar
 - **Secret erroné** : lancer une agence avec `--agence.secret=faux`. Ses réservations sont alors refusées par l'hôtel.
 - **Arrêt** : `Ctrl+C` pour les services, choix `0` pour le comparateur.
 
-# Comparateur
+**Plusieurs hôtels ou agences, sans recompiler.** Un hôtel ou une agence de plus se lance avec le même jar, sur un autre port. Pour qu'une agence l'interroge, on lui passe la liste au lancement. Une liste donnée en ligne de commande **remplace** celle du fichier : il faut la redonner en entier.
 
-Menu : `1` comparer, `0` quitter. Pour les critères, une saisie vide veut dire « indifférent », et les dates s'écrivent `AAAA-MM-JJ`.
+```bash
+java -jar target/agence.jar \
+  '--agence.hotels[0].nom=peyrou'     '--agence.hotels[0].base=http://localhost:8101' \
+  '--agence.hotels[1].nom=saint-roch' '--agence.hotels[1].base=http://localhost:8102' \
+  '--agence.hotels[2].nom=antigone'   '--agence.hotels[2].base=http://localhost:8103'
+```
 
-> **À COMPLÉTER** avec la réservation (A8.2).
+Même principe pour le comparateur avec `comparateur.agences[i].nom` et `.base`. Sous zsh, garder les apostrophes à cause des crochets.
+
+# Comparateur (CLI)
+
+Lancement : `java -jar target/comparateur.jar` depuis `source/comparateur`, une fois les agences démarrées.
+
+```
+1. chercher et comparer des offres
+2. consulter une offre de la dernière liste
+3. réserver une offre de la dernière liste
+4. rejouer la dernière demande de réservation (même clé)
+5. retrouver une réservation
+0. quitter
+```
+
+| Choix | Saisies | Résultat |
+|---|---|---|
+| `1` comparer | ville, arrivée, départ, nombre de personnes : vide = indifférent, dates `AAAA-MM-JJ` | les offres de toutes les agences, numérotées, de la moins chère à la plus chère, puis la liste de ce qui n'a pas répondu (agence ou hôtel) avec la cause |
+| `2` consulter | le numéro d'une offre de la dernière liste | le détail de l'offre, relu auprès de son agence |
+| `3` réserver | le numéro d'une offre, prénom, nom, nombre de personnes (vide = celui de l'offre) | `réservation CRÉÉE` et sa référence (ex. `peyrou-B-1001`) ; le comparateur génère une clé d'idempotence |
+| `4` rejouer | aucune | renvoie **la même** demande avec **la même** clé : `réservation DÉJÀ ENREGISTRÉE`, rien n'est réservé deux fois |
+| `5` retrouver | le numéro d'une réservation de la session, ou un nom d'agence puis une référence | la réservation, relue auprès de son agence |
+| `0` quitter | aucune | arrêt propre du comparateur |
+
+On commence toujours par `1` : les choix `2` et `3` désignent une offre par son numéro dans la dernière liste affichée. Une offre se réserve auprès de l'agence qui l'a proposée.
+
+Deux sortes d'échec s'affichent différemment :
+
+- `REFUS : …` : l'agence (ou l'hôtel derrière elle) a répondu et refuse, par exemple `L'offre n'est pas disponible` ;
+- `PANNE [nature] : …` : personne n'a pu répondre (`INJOIGNABLE`, `TROP_LENT`, `ERREUR_SERVEUR`), par exemple un hôtel arrêté ou une agence dont le secret est refusé.
+
+Un parcours complet commenté se trouve dans `releves/A8.5_chaine_complete.txt`.
 
 # Configuration
 
@@ -88,6 +151,12 @@ Chaque hôtel démarre avec ces offres (prix de l'hôtel, avant la marge de l'ag
 
 Les agences publient ces offres préfixées par l'hôtel (`peyrou-O-1001`).
 
+# Environnement de développement
+
+- Ethan : **À COMPLÉTER** (IDE et version)
+- Neha : IntelliJ IDEA 2024.3.2.2, macOS ; construction et lancement en ligne de commande (Maven 3.9.11)
+
 # Divers
 
+- Relevés HTTP et traces d'exécution : dossier `releves/`
 - Vidéo : **À COMPLÉTER**
