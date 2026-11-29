@@ -1,0 +1,41 @@
+% Ethan.
+\section{A5 --- Réserver}
+
+\code{POST /bookings} rend 201 avec \code{Location} vers la nouvelle réservation et un \code{ETag}. Le corps rendu est celui d'un \code{GET} sur cette URI.
+
+\subsection{Authentification}
+Chaque agence présente \code{Authorization: Bearer <secret>}. Les agences connues et leurs secrets sont dans la configuration de l'hôtel (\code{hotel.agences.*}), pas dans le code. Un \code{HandlerInterceptor} sur \code{/api/v1/bookings/**} vérifie le secret (comparaison à temps constant, \code{MessageDigest.isEqual}) et transmet l'identité de l'agence au contrôleur comme attribut de requête. Le service sait ainsi \emph{qui} réserve : c'est ce qui permet de ranger les clés d'idempotence par agence et de refuser l'accès aux réservations des autres (403).
+
+L'intercepteur s'exécute après la recherche du contrôleur mais avant la lecture du corps. D'où l'ordre observé : 405 (pas de contrôleur pour cette méthode), puis 401, puis 415 ou 422. Un client non authentifié n'apprend donc rien sur la validité de son corps.
+
+\subsection{Le rejeu reste sans effet}
+\label{sec:a5-rejeu}
+L'agence envoie un en-tête \code{Idempotency-Key}, obligatoire (400 sinon). La clé est enregistrée avec la réservation, avec l'agence qui l'a émise : deux agences peuvent utiliser la même clé sans se gêner. À la réception d'un POST :
+\begin{enumerate}
+  \item si une réservation existe déjà pour (agence, clé), elle est rendue avec \textbf{200} au lieu de 201, la même \code{Location} et \code{Idempotent-Replay: true}. Rien n'est créé, l'offre n'est pas touchée ;
+  \item sinon, la réservation est créée normalement.
+\end{enumerate}
+L'ordre est essentiel : la clé est cherchée \emph{avant} de vérifier la disponibilité de l'offre. Dans l'ordre inverse, le rejeu verrait l'offre prise par sa propre première demande et répondrait 409 : l'agence croirait à un échec alors que la réservation existe.
+
+\begin{http}
+POST /api/v1/bookings      Idempotency-Key: K-1      (seconde fois)
+HTTP/1.1 200
+Location: http://localhost:8101/api/v1/bookings/B-1001
+Idempotent-Replay: true
+\end{http}
+
+La même clé avec une \emph{autre offre} est une erreur du client : 409. Nous ne comparons que l'offre, et pas les noms ou le nombre de personnes, parce que ceux-ci peuvent changer ensuite par PATCH ; comparer à l'état actuel faisait échouer le rejeu d'une réservation modifiée.
+
+Reste la concurrence : deux POST identiques simultanés pourraient tous deux ne pas trouver la clé et créer deux réservations. On utilise donc \code{synchronized} sur la création.
+
+\subsection{Modifier et annuler sans écraser}
+\label{sec:a5-concurrence}
+Chaque réservation porte une version, exposée dans l'\code{ETag} (\code{"1"}, \code{"2"}\dots). La modification se fait par \code{PATCH} avec les seuls champs modifiables (nom, prénom, personnes) : un \code{PUT} obligerait le client à renvoyer le prix et l'offre, qu'il n'a pas le droit de changer. Elle exige \code{If-Match} :
+\begin{itemize}
+  \item version à jour : 200 et nouvel \code{ETag} ;
+  \item version périmée : \textbf{412}, la modification d'un autre client n'est pas écrasée ;
+  \item en-tête absent : \textbf{428}. Nous refusons la modification « à l'aveugle », et 428 dit au client ce qui manque.
+\end{itemize}
+Le contrôle d'agence passe avant celui de la version : une agence étrangère reçoit 403 et n'apprend rien de la version de son concurrent.
+
+\code{DELETE} annule une réservation : elle passe à l'état \code{CANCELED} (version incrémentée), l'offre redevient disponible, et la réservation reste consultable. Un second \code{DELETE} rend encore 204 sans rien changer (l'\code{ETag} reste le même). Pour cela, le service teste l'état annulé \emph{avant} de libérer l'offre : sans ce test, rejouer un vieux \code{DELETE} libérerait une offre qu'une autre agence aurait réservée entre-temps. \code{If-Match} n'est pas exigé sur \code{DELETE} : annuler ne dépend pas de la version lue.

@@ -1,166 +1,143 @@
-\documentclass[11pt,a4paper]{report}
+% =====================================================================
+%  Compte rendu du TP3 HAI704I — Services web REST
+%
+%  Compilation (depuis rapport/), deux passes pour la table des matières :
+%      pdflatex Compte-Rendu.tex && pdflatex Compte-Rendu.tex
+%  puis copier Compte-Rendu.pdf à la racine de l'archive (structure imposée).
+%
+%  LIGNE ÉDITORIALE : le correcteur lit en diagonale. Viser une quinzaine de
+%  pages. Pour chaque étape : les décisions qui méritent d'être justifiées, et
+%  comment c'est validé, en une phrase. Ne pas raconter ce que le code fait,
+%  ne pas recopier le sujet, pas de section vide « pour la forme ».
+%  Un tableau ou un extrait court vaut mieux qu'un paragraphe.
+%
+%  Un fichier par partie dans chapitres/ (rédaction à deux sans conflit Git).
+%  Les commentaires « % L'essentiel » disent ce qui doit y être ; ils
+%  n'apparaissent pas dans le PDF.
+%
+%  \afaire{...} affiche en rouge ce qui reste à écrire. Avant le rendu :
+%      grep -rn 'afaire' rapport/     doit ne plus rien trouver.
+% =====================================================================
+
+\documentclass[11pt,a4paper]{article}
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[french]{babel}
+\usepackage{lmodern}
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{graphicx}
+\usepackage{xcolor}
 \usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
 \usepackage{listings}
-\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, fit, shapes.geometric}
+\usepackage[hidelinks]{hyperref}
+
+% --- Ce qui reste à écrire (visible en rouge dans le PDF) ----------------
+\newcommand{\afaire}[1]{\textcolor{red}{\textbf{[À faire : #1]}}}
+
+% --- Listings : code Java, relevés HTTP, commandes -----------------------
+% Les relevés contiennent des caractères accentués : « literate » les rend
+% correctement avec pdflatex.
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true, breakatwhitespace=false,
+  columns=fullflexible, keepspaces=true,
+  frame=single, rulecolor=\color{gray!60},
+  showstringspaces=false,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {â}{{\^a}}1
+           {ô}{{\^o}}1 {û}{{\^u}}1 {î}{{\^i}}1 {ç}{{\c c}}1 {É}{{\'E}}1
+           {’}{{'}}1 {→}{{$\rightarrow$}}2 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1
+}
+\lstdefinestyle{java}{language=Java,
+  keywordstyle=\color{blue!60!black}\bfseries,
+  commentstyle=\color{green!40!black}\itshape,
+  stringstyle=\color{red!50!black}}
+\lstdefinestyle{http}{backgroundcolor=\color{gray!6}}
+\renewcommand{\lstlistingname}{Extrait}
+\renewcommand{\lstlistlistingname}{Liste des extraits}
+
+% Extrait HTTP court, recopié à la main : seulement les lignes utiles
+% (requête, statut, en-têtes qui comptent, corps abrégé). Jamais le -v complet.
+%   \begin{http} ... \end{http}
+\lstnewenvironment{http}[1][]{\lstset{style=http,#1}}{}
+
+% \code{...} : identifiant dans le texte (classe, en-tête, propriété)
+\newcommand{\code}[1]{\texttt{#1}}
+% Les identifiants en police machine ne se coupent pas : on laisse LaTeX
+% étirer un peu plus les espaces plutôt que de déborder dans la marge.
+\setlength{\emergencystretch}{3em}
 
 \begin{document}
 
-% ====================================================================
+% =====================================================================
 \begin{titlepage}
   \centering
   Université de Montpellier --- Faculté des Sciences\\
-  Master Informatique\\[2cm]
+  Master 1 Informatique\\[2.5cm]
 
-  {\Large HAI704I --- Architectures logicielles distribuées}\\[1cm]
-  {\huge\bfseries TP 3 --- Services web REST}\\[2cm]
-
-  Enseignant responsable : Bachar Rima\\
-  Année universitaire 2026--2027\\
-  \today\\[2cm]
+  {\Large HAI704I --- Architectures logicielles distribuées}\\[0.8cm]
+  {\huge\bfseries TP 3 --- Services web REST}\\[2.5cm]
 
   \begin{tabular}{llll}
     \toprule
     Nom & Prénom & N° étudiant & Parcours \\
     \midrule
-    BAUDRAND & & & \\
-    HAJEE & Neha & & \\
+    BAUDRAND & Ethan & 22309033 & GL \\
+    HAJEE    & Neha  & 22201309 & GL \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}\\[2.5cm]
+
+  Enseignant responsable : Bachar Rima\\
+  Année universitaire 2026--2027\\
+  \today\\[1.5cm] % remplacer par la date du rendu
+
+  Dépôt : \url{https://github.com/nehahajee/BAUDRAND_HAJEE_HAI704I_TP3}\\
+  % Le dépôt doit être accessible à l'enseignant (public ou invitation).
+  Vidéo : \afaire{lien de la vidéo}
 \end{titlepage}
 
 \tableofcontents
+\newpage
 
-% ====================================================================
-\chapter{Introduction}
-\section{Rappel des objectifs du TP}
-\section{Topologie de l'application}
-\section{Dépôt Git et vidéo}
+% =====================================================================
+%  Rédaction (d'après Repartition-TP3.md) :
+%    commun : introduction, A1, bilan, IA
+%    Ethan  : A1.2 (anti-modèle RPC), A2, A3, A5, A8.1, relevés A3/A5
+%    Neha   : A4, A6, A7, A8.2, schémas (placés là où ils servent)
+% =====================================================================
+\input{chapitres/introduction}
+\input{chapitres/a1}
+\input{chapitres/a2}
+\input{chapitres/a3}
+\input{chapitres/a4}
+\input{chapitres/a5}
+\input{chapitres/a6}
+\input{chapitres/a7}
+\input{chapitres/a8}
+\input{chapitres/releves}
+\input{chapitres/bilan}
+\input{chapitres/ia}
 
-% ====================================================================
-\chapter{A0 --- Consommer une API publique}
-\section{Géoplateforme de l'IGN}
-\section{Observer le protocole (GitHub, httpbingo)}
-\section{Le même échange dans Postman}
+% =====================================================================
+%  Références. Citer dans le texte avec \cite{clé}. Une source citée une
+%  seule fois peut aller en note de bas de page (\footnote{}). Retirer les
+%  entrées jamais citées.
+\begin{thebibliography}{99}
+  % --- Documents du cours
+  \bibitem{sujet} B. Rima, \emph{HAI704I --- TP 3 : Services web REST}, Université de Montpellier, 2026--2027.
+  \bibitem{annexe1} B. Rima, \emph{HAI704I --- Annexe 1 : REST avec Spring Boot, workflow, pièges et aide graduée}, Université de Montpellier, 2026--2027.
+  % --- Normes
+  \bibitem{rfc6585} M. Nottingham, R. Fielding, \emph{Additional HTTP Status Codes}, RFC 6585, IETF, 2012.
+  \bibitem{idempotency} J. Jena, S. Dalal, \emph{The Idempotency-Key HTTP Header Field}, Internet-Draft, IETF HTTPAPI.
+  % --- Outil d'IA
+  \bibitem{ia} Anthropic, \emph{Claude} (Opus 5.5), assistant utilisé via Claude Code, 2026.
+\end{thebibliography}
 
-% ====================================================================
-\chapter{A1 --- Conception : du besoin aux ressources}
-\section{Ressources identifiées}
-\section{URI des ressources et des collections}
-\section{Méthodes, sûreté, idempotence et codes de statut}
-\section{Représentations}
-\section{Relations entre ressources}
-\section{Ce qui n'est pas une ressource}
-\section{L'anti-modèle RPC argumenté}
-\section{Ce que l'implémentation a fait changer}
-
-% ====================================================================
-\chapter{A2 --- L'API de lecture de l'hôtel}
-\section{Recherche et consultation des offres}
-\section{Enveloppe de collection}
-\section{Séparation représentation / domaine / entité}
-\section{La photo de la chambre}
-\section{Validation}
-
-% ====================================================================
-\chapter{A3 --- Sémantique HTTP des erreurs}
-\section{Centralisation en problem+json}
-\section{Validation : 400 contre 422}
-\section{Justification de chaque code de statut}
-\section{L'en-tête Allow sur le 405}
-\section{Validation}
-
-% ====================================================================
-\chapter{A4 --- L'agence : un client REST explicite}
-\section{Projet et structure de l'agence}
-\section{RestClient et lecture des statuts et en-têtes}
-\section{Délais d'attente}
-\section{Traduction des échecs distants}
-\section{Séparation du transport et du métier}
-\section{Validation}
-
-% ====================================================================
-\chapter{A5 --- Réserver}
-\section{Création d'une réservation : 201 et Location}
-\section{Authentification de l'agence}
-\section{Offre déjà prise contre offre inexistante}
-\section{Idempotence : le rejeu sans doublon}
-\section{Concurrence : ETag et If-Match}
-\section{Annulation}
-\section{Validation}
-
-% ====================================================================
-\chapter{A6 --- Plusieurs hôtels et défaillance partielle}
-\section{Liste d'hôtels configurable}
-\section{Hôtel normal, lent et arrêté}
-\section{Résultat partiel et incidents nommés}
-\section{Refus métier contre défaillance}
-\section{Code rendu quand l'amont tombe}
-\section{Validation}
-
-% ====================================================================
-\chapter{A7 --- L'API de l'agence et le comparateur}
-\section{L'agence comme serveur}
-\section{Application de la marge}
-\section{Identifiants d'offre uniques}
-\section{Le comparateur : agrégation et classement}
-\section{Deux agences, deux prix}
-\section{Survie à une agence absente}
-\section{Validation}
-
-% ====================================================================
-\chapter{A8 --- Application utilisable et persistance}
-\section{De la mémoire à JPA/H2}
-\section{Coût du changement et place de la frontière}
-\section{Persistance après redémarrage}
-\section{L'interface en ligne de commande}
-\section{Tests automatisés}
-\section{Chaîne de bout en bout}
-
-% ====================================================================
-\chapter{Parties bonus}
-\section{B --- Base de données externe}
-\section{C --- OpenAPI}
-\section{D --- Cache et requêtes conditionnelles}
-\section{E --- Hypermédia}
-\section{F --- Interface graphique}
-
-% ====================================================================
-\chapter{Schémas}
-\section{Diagramme de déploiement (processus et ports)}
-\section{Diagramme de classes}
-\section{Diagramme de séquence d'une réservation}
-
-% ====================================================================
-\chapter{Relevés HTTP commentés}
-\section{Relevés de l'étape A0}
-\section{Relevés de l'étape A3}
-\section{Relevés de l'étape A5}
-
-% ====================================================================
-\chapter{Synthèse}
-\section{Ce qui fonctionne}
-\section{Ce qui ne fonctionne pas}
-\section{Difficultés rencontrées}
-
-% ====================================================================
-\chapter{Regard critique}
-
-% ====================================================================
-\chapter{Usage des outils d'intelligence artificielle générative}
-\section{Outils utilisés}
-\section{Tâches concernées}
-\section{Influence réelle sur le rendu}
-\section{Vérifications et corrections}
-\section{Ce qui est entièrement de nous}
-
-% ====================================================================
-\chapter*{Références}
-\addcontentsline{toc}{chapter}{Références}
 
 \end{document}

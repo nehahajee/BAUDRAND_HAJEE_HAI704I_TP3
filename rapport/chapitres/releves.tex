@@ -1,0 +1,41 @@
+% Relevés A0, A3, A5 commentés (sujet § 4.1, point 8). Un tableau plutôt que des
+% pages de curl -v : les fichiers complets sont dans releves/. Une ligne par
+% relevé, la dernière colonne dit ce que ça montre en quelques mots.
+% Retirer les lignes qui n'apportent rien.
+\section{Relevés HTTP}
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}{>{\raggedright}p{4.2cm} >{\raggedright}p{3.6cm} l >{\raggedright\arraybackslash}p{4.4cm}}
+  \toprule
+  Fichier & Requête & Code & Ce que ça montre \\
+  \midrule
+  \endhead
+  \code{A0.1} & GET géocodage IGN & 200, 400, 304 & sans \code{q} : 400 qui nomme le paramètre manquant ; \code{If-None-Match} : 304 sans corps \\
+  \code{A0.2} & GET GitHub, httpbingo & 200, 304, 404, 405 & 304 sans décompter le quota ; 404 avec corps explicatif \\
+  \midrule
+  \code{A3\_201\_creation}        & POST /bookings          & 201 & \code{Location} vers la réservation \\
+  \code{A3\_400\_json\_illisible} & POST /bookings          & 400 & corps non lisible \\
+  \code{A3\_404\_offre\_inconnue} & POST /bookings          & 404 & offre inexistante \\
+  \code{A3\_405\_allow}           & DELETE /offers          & 405 & \code{Allow: GET} \\
+  \code{A3\_409\_capacite}        & POST /bookings          & 409 & trop de personnes pour l'offre \\
+  \code{A3\_409\_deja\_prise}     & POST /bookings          & 409 & offre existante mais prise \\
+  \code{A3\_415\_type\_media}     & POST /bookings          & 415 & \code{text/plain} refusé \\
+  \code{A3\_422\_champ\_absent}   & POST /bookings          & 422 & champ obligatoire nommé \\
+  \code{A3\_422\_validation}      & POST /bookings          & 422 & tous les champs fautifs listés \\
+  \midrule
+  \code{A5\_401\_sans\_entete}       & POST /bookings          & 401 & \code{WWW-Authenticate: Bearer} \\
+  \code{A5\_201\_premiere\_demande}  & POST /bookings (clé K)  & 201 & création B-1001 \\
+  \code{A5\_200\_rejeu}              & POST /bookings (clé K)  & 200 & même \code{Location}, \code{Idempotent-Replay} \\
+  \code{A5\_404\_pas\_de\_doublon}   & GET /bookings/B-1002    & 404 & le rejeu n'a rien créé \\
+  \code{A5\_409\_cle\_reutilisee}    & POST /bookings (clé K)  & 409 & même clé, autre offre \\
+  \code{A5\_200\_modification}       & PATCH, If-Match "1"     & 200 & \code{ETag "2"} \\
+  \code{A5\_412\_version\_perimee}   & PATCH, If-Match "1"     & 412 & version périmée, rien n'est écrasé \\
+  \code{A5\_428\_sans\_if\_match}    & PATCH sans If-Match     & 428 & condition exigée \\
+  \code{A5\_403\_autre\_agence}      & PATCH (autre agence)    & 403 & 403 et non 412 : l'agence passe avant la version \\
+  \code{A5\_204\_annulation}         & DELETE /bookings/B-1001 & 204 & réservation annulée \\
+  \code{A5\_204\_annulation\_rejouee}& DELETE /bookings/B-1001 & 204 & idempotent : \code{ETag} inchangé ensuite \\
+  \code{A5\_200\_offre\_liberee}     & GET /offers/O-1001      & 200 & \code{available: true} \\
+  \bottomrule
+  \caption{Relevés HTTP (fichiers complets dans \code{releves/})}
+  \label{tab:releves}
+\end{longtable}
+}
