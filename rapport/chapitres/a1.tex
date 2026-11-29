@@ -1,0 +1,41 @@
+% Commun (A1.2 : Ethan). PIÈCE MAÎTRESSE : la conception telle qu'écrite AVANT
+% de coder, puis ce que l'implémentation a changé.
+\section{A1 --- Conception des ressources}
+
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}{>{\raggedright}p{2.0cm} >{\raggedright}p{4.2cm} p{1.4cm} >{\raggedright}p{1.6cm} >{\raggedright}p{2.3cm} >{\raggedright\arraybackslash}p{2.7cm}}
+  \toprule
+  Ressource & URI & Méthode & Sûre / idempotente & Codes & Représentation \\
+  \midrule
+  \endhead
+  Offres      & \code{/api/v1/offers}               & GET    & & & \\
+  Offre       & \code{/api/v1/offers/\{id\}}         & GET    & & & \\
+  Photo       & \code{/api/v1/offers/\{id\}/picture} & GET    & & & \\
+  Réservations& \code{/api/v1/bookings}             & POST   & & & \\
+  Réservation & \code{/api/v1/bookings/\{id\}}       & GET    & & & \\
+  Réservation & \code{/api/v1/bookings/\{id\}}       & PATCH  & & & \\
+  Réservation & \code{/api/v1/bookings/\{id\}}       & DELETE & & & \\
+  \bottomrule
+  \caption{Conception initiale}
+  \label{tab:conception}
+\end{longtable}
+}
+\afaire{compléter le tableau}
+
+\subsection{Justifications}
+% L'essentiel : forme des URI, champs qui ne circulent PAS (prix de base, clé,
+% agence, version) et pourquoi. Pas de redite du tableau.
+\afaire{les choix non évidents du tableau}
+
+\subsection{Ce qui est une ressource, et ce qui n'en est pas une}
+% DISCUSSION OBLIGATOIRE n°1.
+\afaire{discussion}
+
+\subsection{Pourquoi pas RPC}
+% L'essentiel : ce que RPC fait perdre concrètement (cache, intermédiaires,
+% codes de statut, idempotence visible). Quelques lignes.
+\afaire{réfutation}
+
+\subsection{Ce que l'implémentation a changé}
+% Liste courte : quoi, pourquoi (ex. PATCH, 403, 428, If-Match).
+\afaire{écarts}

@@ -1,0 +1,20 @@
+% Ethan. Le cœur du côté hôtel : c'est ici que la place va.
+\section{A5 --- Réserver}
+
+\subsection{Authentification}
+% L'essentiel : Bearer + intercepteur, pourquoi 401 avant 415/422, 401 ≠ 403.
+\afaire{décisions}
+
+\subsection{Le rejeu reste sans effet}
+% DISCUSSION OBLIGATOIRE n°3. Mécanisme (clé par agence, contrôlée avant la
+% disponibilité), même clé + autre contenu, concurrence (synchronized et sa
+% limite), clé persistée (A8). Un extrait HTTP court du rejeu (200 +
+% Idempotent-Replay) suffit comme preuve.
+\afaire{discussion}
+
+\subsection{Modifier et annuler sans écraser}
+% L'essentiel : ETag/If-Match, 412 vs 428, PATCH plutôt que PUT ; DELETE
+% idempotent (204) et pourquoi le contrôle CANCELED précède la libération de
+% l'offre. Preuve : 30 PATCH simultanés → 1 × 200, 29 × 412.
+\afaire{décisions et validation}
+% Un schéma de séquence d'une réservation de bout en bout peut aller ici ou en A7.
