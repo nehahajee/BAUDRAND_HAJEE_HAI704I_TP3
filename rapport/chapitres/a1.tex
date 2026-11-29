@@ -2,40 +2,62 @@
 % de coder, puis ce que l'implémentation a changé.
 \section{A1 --- Conception des ressources}
 
+Le tableau~\ref{tab:conception} est la conception écrite avant la première ligne de code. Les écarts introduits par l'implémentation sont listés en~\ref{sec:a1-ecarts}.
+
 {\footnotesize\setlength{\tabcolsep}{4pt}
-\begin{longtable}{>{\raggedright}p{2.0cm} >{\raggedright}p{4.2cm} p{1.4cm} >{\raggedright}p{1.6cm} >{\raggedright}p{2.3cm} >{\raggedright\arraybackslash}p{2.7cm}}
+\begin{longtable}{>{\raggedright}p{1.9cm} >{\raggedright}p{4.9cm} >{\raggedright}p{1.4cm} >{\raggedright}p{1.6cm} >{\raggedright\arraybackslash}p{4.6cm}}
   \toprule
-  Ressource & URI & Méthode & Sûre / idempotente & Codes & Représentation \\
+  Ressource & URI & Méthode & Sûre / idem. & Codes \\
   \midrule
   \endhead
-  Offres      & \code{/api/v1/offers}               & GET    & & & \\
-  Offre       & \code{/api/v1/offers/\{id\}}         & GET    & & & \\
-  Photo       & \code{/api/v1/offers/\{id\}/picture} & GET    & & & \\
-  Réservations& \code{/api/v1/bookings}             & POST   & & & \\
-  Réservation & \code{/api/v1/bookings/\{id\}}       & GET    & & & \\
-  Réservation & \code{/api/v1/bookings/\{id\}}       & PATCH  & & & \\
-  Réservation & \code{/api/v1/bookings/\{id\}}       & DELETE & & & \\
+  \multicolumn{5}{l}{\textit{Hôtel} --- \code{http://localhost:8101/api/v1}} \\
+  Offres       & \code{/offers?city=\&...}            & GET    & oui / oui & 200, 400 \\
+  Offre        & \code{/offers/O-1001}                & GET    & oui / oui & 200, 404 \\
+  Photo        & \code{/offers/O-1001/picture}        & GET    & oui / oui & 200, 304, 404, 406 \\
+  Réservations & \code{/bookings}                     & POST   & non / non & 201, 400, 401, 404, 409, 415, 422 \\
+  Réservation  & \code{/bookings/B-1001}              & GET    & oui / oui & 200, 404 \\
+  Réservation  & \code{/bookings/B-1001}              & PUT, PATCH, DELETE & non / oui, non, oui & 201, 400, 401, 404, 409, 415 \\
+  \midrule
+  \multicolumn{5}{l}{\textit{Agence} --- \code{http://localhost:8201/api/v1} : mêmes collections, codes non détaillés à ce stade} \\
+  Offres       & \code{/offers}                       & GET    & oui / oui & \\
+  Offre        & \code{/offers/H-1001-O-1001}         & GET    & oui / oui & \\
+  Photo        & \code{/offers/H-1001-O-1001/picture} & GET    & oui / oui & \\
+  Réservations & \code{/bookings}                     & POST   & non / non & \\
+  Réservation  & \code{/bookings/H-1001-B-1001}       & GET    & oui / oui & \\
   \bottomrule
-  \caption{Conception initiale}
+  \caption{Conception initiale : ressources, URI, méthodes et codes}
   \label{tab:conception}
 \end{longtable}
 }
-\afaire{compléter le tableau}
 
 \subsection{Justifications}
-% L'essentiel : forme des URI, champs qui ne circulent PAS (prix de base, clé,
-% agence, version) et pourquoi. Pas de redite du tableau.
-\afaire{les choix non évidents du tableau}
+\begin{itemize}
+  \item \textbf{Trois ressources} : l'offre (publiée par l'hôtel, reprise par l'agence), la réservation (elle doit être retrouvée après sa création, d'où une URI stable) et la photo. La photo est séparée de l'offre pour que la recherche ne transporte pas d'images et qu'elle ait son propre cache (\code{ETag}, 304).
+  \item \textbf{URI} : collections au pluriel, identifiants dans le chemin, critères de recherche en paramètres de requête (une recherche est une lecture filtrée de la collection, pas une ressource). La version (\code{/api/v1}) est dans le chemin pour pouvoir faire évoluer le contrat sans casser les agences.
+  \item \textbf{Ce qui circule.} Offre : id, prix, ville, dates, personnes, lits, petit-déjeuner, disponibilité, nom de l'hôtel, lien vers la photo. Réservation : id, lien vers l'offre, prix, personnes, nom, prénom, état. \textbf{Ce qui ne circule pas} : le secret de l'agence, la clé d'idempotence, l'agence propriétaire et la version (elle passe par l'en-tête \code{ETag}, pas par le corps) ; côté agence, le prix de l'hôtel et la marge.
+  \item \textbf{Relations} : par liens (offre → photo, réservation → offre). L'offre d'agence garde la trace de son hôtel dans son identifiant composé ; la réservation côté hôtel est rattachée à l'agence par l'authentification, pas par un champ.
+\end{itemize}
 
 \subsection{Ce qui est une ressource, et ce qui n'en est pas une}
-% DISCUSSION OBLIGATOIRE n°1.
-\afaire{discussion}
+Une ressource est ce qu'un client doit pouvoir désigner, relire et sur quoi il peut agir : l'offre, la réservation, la photo.
+L'hôtel et l'agence n'en sont pas : ce sont les services qui exposent ces ressources, identifiés par leur adresse de base.
+Le comparateur n'expose rien, son seul client est l'utilisateur de la CLI.
+La recherche n'est pas une ressource non plus, c'est la collection des offres, filtrée. Enfin, l'annulation n'est pas une ressource « action » (\code{/annulation}) : c'est un changement d'état de la réservation, exprimé par \code{DELETE}.
 
 \subsection{Pourquoi pas RPC}
-% L'essentiel : ce que RPC fait perdre concrètement (cache, intermédiaires,
-% codes de statut, idempotence visible). Quelques lignes.
-\afaire{réfutation}
+\code{POST /chercherOffres}, \code{POST /reserverChambre} et \code{POST /annulerReservation} n'utilisent HTTP que comme un tuyau, ce qui fait perdre :
+\begin{itemize}
+  \item \textbf{aux intermédiaires} : un POST n'est ni sûr ni idempotent, donc un cache ou un proxy ne peut ni mettre en cache une recherche, ni la réessayer après une coupure ;
+  \item \textbf{au client} : les critères sont dans le corps, donc l'URL seule ne désigne rien et ne peut pas être mise en signet ou partagée (contrairement à \code{GET /offers?city=Montpellier}) ;
+  \item \textbf{au rejeu} : rejouer une annulation ou une recherche devient risqué alors qu'elles sont, par nature, idempotentes ; \code{DELETE} le dit au client et aux intermédiaires.
+\end{itemize}
+Un POST d'action reste le bon choix quand l'opération ne se réduit pas à lire ou modifier l'état d'une ressource nommée. Réserver, en revanche, est une création dans une collection : c'est un POST, mais sur \code{/bookings}.
 
 \subsection{Ce que l'implémentation a changé}
-% Liste courte : quoi, pourquoi (ex. PATCH, 403, 428, If-Match).
-\afaire{écarts}
+\label{sec:a1-ecarts}
+\begin{itemize}
+  \item \textbf{PUT abandonné}, seul PATCH reste : le client ne doit pas pouvoir réécrire le prix ou l'offre, donc il n'envoie que les champs modifiables (§~\ref{sec:a5-concurrence}).
+  \item \textbf{Nouveaux codes} sur la réservation : 400 (clé d'idempotence absente), 403 (réservation d'une autre agence), 412 et 428 (version), 200 sur un rejeu de POST.
+  \item \textbf{DELETE n'efface pas} : il passe la réservation à l'état annulé et libère l'offre ; la réservation reste consultable.
+  \item \textbf{Identifiants d'agence} préfixés par le nom de l'hôtel (\code{peyrou-O-1001}) plutôt que par un code \code{H-1001} : lisible, et c'est déjà la clé de la configuration de l'agence.
+\end{itemize}

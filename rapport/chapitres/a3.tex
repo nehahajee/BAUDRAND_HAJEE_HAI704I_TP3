@@ -1,13 +1,30 @@
 % Ethan.
 \section{A3 --- Les erreurs}
-% L'essentiel : problem+json centralisé (une phrase), la frontière 400/422, et
-% le tableau ci-dessous, qui EST la discussion obligatoire n°2. Inclure les refus
-% de A5 pour n'avoir qu'un seul tableau dans tout le rapport.
 
-\noindent\begin{tabularx}{\linewidth}{>{\raggedright}p{4.3cm} l X}
+Toutes les erreurs sortent au format \code{problem+json} depuis une seule classe \code{@RestControllerAdvice}.
+Chaque exception métier a son gestionnaire et son \code{type}. Les erreurs détectées par Spring (405, 406, 415, JSON illisible) reçoivent aussi un \code{type} et un titre en surchargeant \code{handleExceptionInternal}. Un dernier gestionnaire transforme toute exception imprévue en 500 générique, sans exposer le message interne.
+
+La frontière entre 400 et 422 : 400 quand la requête ne peut pas être lue (JSON mal formé, en-tête obligatoire absent), 422 quand elle est lue mais que son contenu est invalide (nombre de personnes nul, prénom trop court). Le détail du 422 nomme chaque champ fautif.
+
+{\small
+\noindent\begin{tabularx}{\linewidth}{>{\raggedright}p{4.6cm} l X}
   \toprule
   Refus & Code & Pourquoi ce code \\
   \midrule
-  \afaire{une ligne par refus (400, 401, 403, 404, 405, 409, 412, 415, 422, 428)} & & \\
+  JSON illisible, \code{Idempotency-Key} absente ou vide & 400 & la requête n'est pas exploitable telle quelle \\
+  Pas de secret, ou secret inconnu & 401 & le client n'est pas identifié ; \code{WWW-Authenticate} dit comment s'identifier \\
+  Réservation d'une autre agence & 403 & le client est identifié mais n'a pas le droit : ce n'est pas 401 \\
+  Offre ou réservation inexistante & 404 & la ressource désignée n'existe pas \\
+  \code{DELETE /offers} & 405 & la ressource existe, pas cette méthode ; \code{Allow} donne les méthodes permises \\
+  Photo demandée en JSON & 406 & aucune représentation acceptable pour le client \\
+  Offre déjà prise, capacité dépassée, réservation annulée, clé réutilisée pour une autre offre & 409 & la demande est valide mais contredit l'état actuel du serveur ; elle pourrait réussir dans un autre état \\
+  \code{If-Match} périmé & 412 & la condition posée par le client est fausse \\
+  Corps en \code{text/plain} & 415 & le serveur ne lit que du JSON \\
+  Champ manquant ou invalide & 422 & lisible mais sémantiquement faux \\
+  \code{PATCH} sans \code{If-Match} & 428 & le serveur \emph{exige} une condition~\cite{rfc6585} ; 412 dirait qu'une condition fausse a été envoyée \\
   \bottomrule
 \end{tabularx}
+}
+
+\medskip
+Une clé réutilisée avec une autre offre donne 409 alors que le brouillon \code{Idempotency-Key}~\cite{idempotency} propose 422. Pour nous c'est un conflit avec une réservation existante plutôt qu'un corps invalide en soi.

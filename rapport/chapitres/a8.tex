@@ -2,13 +2,28 @@
 \section{A8 --- Persistance et application utilisable}
 
 \subsection{Ce que le passage à JPA a coûté}
-% OBLIGATOIRE : les classes modifiées hors de depot/jpa/ et ce que ça dit de la
-% frontière (génération des identifiants : service → dépôt). Un petit tableau
-% « classe / changement / raison » est le plus lisible. Preuve du redémarrage :
-% une phrase + relevés A8.
-\afaire{coût et analyse}
+La réalisation JPA est un nouveau paquetage \code{depot.jpa} : une entité par objet du domaine, une interface Spring Data par entité, et un adaptateur qui implémente l'interface de dépôt existante et convertit entité et objet du domaine. Les entités sont des classes distinctes des \code{record} du domaine, qui ne peuvent pas être des entités (pas de constructeur sans argument, champs finaux) ; elles ne sortent jamais de l'adaptateur. Le profil \code{memoire} permet de relancer l'ancienne réalisation sans recompiler.
+
+En dehors de ce paquetage, voici tout ce qui a changé :
+
+{\small
+\noindent\begin{tabularx}{\linewidth}{>{\raggedright}p{3.6cm} X}
+  \toprule
+  Classe ou fichier & Changement et raison \\
+  \midrule
+  \code{ServiceReservation} & Le compteur d'identifiants (\code{AtomicInteger}) est retiré. En mémoire, il repartait à B-1001 au redémarrage et les anciennes réservations étaient écrasées sans erreur. \\
+  \code{ReservationDepot} & Ajout de \code{prochainId()} : l'identifiant suivant dépend de ce qui est stocké. \\
+  Dépôts mémoire & \code{@Profile("memoire")}, pour qu'une seule réalisation soit injectée. \\
+  \code{pom.xml}, \code{application\-.properties} & Dépendances : base dans un fichier par port ; \code{ddl-auto=update}, car la valeur par défaut pour une base embarquée détruit les tables à l'arrêt. \\
+  \bottomrule
+\end{tabularx}
+}
+
+\medskip
+Aucun contrôleur, aucune représentation, aucune classe du domaine n'a changé : la frontière était au bon endroit, à une exception près. La génération des identifiants est une responsabilité du stockage, et nous l'avions mise dans le service.
+
+Les réservations survivent à un redémarrage (relevés \code{A8\_*}) grâce au changement du compteur d’identifiants qui garantit que es nouvelles réservations ne réutilisent pas un identifiant existant et grâce à la base fichier et à \code{ddl-auto=update}.
 
 \subsection{CLI et tests}
-% L'essentiel : ce que la CLI ignore (URL, codes de statut), ce que testent les
-% tests et pourquoi sans réseau ni base.
-\afaire{décisions}
+% Neha (A8.2).
+\afaire{ce que la CLI ignore (URL, codes de statut), ce que testent les tests}
