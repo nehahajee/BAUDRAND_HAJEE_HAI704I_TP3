@@ -170,4 +170,4 @@ La première rend 200 avec `ETag` et `Cache-Control: max-age=86400, public`. La 
 # Divers
 
 - Relevés HTTP et traces d'exécution : dossier `releves/`
-- Vidéo : **À COMPLÉTER**
+- Vidéo de démonstration : https://youtu.be/yBGnRB_wl2E
