@@ -1,0 +1,210 @@
+# A8.5 - La chaîne complète comparateur -> agence -> hôtel, rejouée de bout en bout, tous processus séparés
+# Base vide au départ (aucun dossier data/), persistance JPA/H2 de l'hôtel (A8.1).
+# Ordre de démarrage : hôtels, puis agences, puis comparateur.
+# Les saisies ne sont pas reproduites par le terminal : elles sont indiquées par les lignes ###.
+
+### démarrage : hôtel peyrou      -> java -jar hotel.jar --server.port=8101 --hotel.nom='Hotel du Peyrou'
+
+### démarrage : hôtel saint-roch  -> java -jar hotel.jar --server.port=8102 --hotel.nom='Hotel Saint-Roch'
+
+### démarrage : agence-sud        -> java -jar agence.jar                    (port 8201, marge 10 %, secret s3cr3t-sud)
+
+### démarrage : agence-nord       -> java -jar agence.jar --server.port=8202 --agence.marge-pourcent=25 --agence.secret=s3cr3t-nord
+
+### démarrage : agence-test-secret -> java -jar agence.jar --server.port=8203 --agence.secret=mauvais-secret   (secret ERRONÉ)
+
+### démarrage : comparateur       -> java -jar comparateur.jar (avec les trois agences en paramètres)
+
+$ java -jar comparateur.jar ...
+Comparateur d'offres -- agences : agence-sud, agence-nord, agence-test-secret
+
+1. chercher et comparer des offres
+2. consulter une offre de la dernière liste
+3. réserver une offre de la dernière liste
+4. rejouer la dernière demande de réservation (même clé)
+5. retrouver une réservation
+0. quitter
+> 
+### saisie : 1 (comparer), Montpellier, dates vides, 2 personnes
+ville (vide = toutes) : arrivée AAAA-MM-JJ (vide = indifférent) : départ  AAAA-MM-JJ (vide = indifférent) : nombre de personnes (vide = indifférent) : 
+   N°  AGENCE       RÉFÉRENCE            HÔTEL              VILLE             PRIX  PERS  SÉJOUR                 
+    1  agence-sud   peyrou-O-1001        Hotel du Peyrou    Montpellier      97.90     2  2026-12-12 -> 2026-12-14
+    2  agence-sud   saint-roch-O-1001    Hotel Saint-Roch   Montpellier      97.90     2  2026-12-12 -> 2026-12-14
+    3  agence-test-secret peyrou-O-1001        Hotel du Peyrou    Montpellier      97.90     2  2026-12-12 -> 2026-12-14
+    4  agence-test-secret saint-roch-O-1001    Hotel Saint-Roch   Montpellier      97.90     2  2026-12-12 -> 2026-12-14
+    5  agence-nord  peyrou-O-1001        Hotel du Peyrou    Montpellier     111.25     2  2026-12-12 -> 2026-12-14
+    6  agence-nord  saint-roch-O-1001    Hotel Saint-Roch   Montpellier     111.25     2  2026-12-12 -> 2026-12-14
+    7  agence-sud   peyrou-O-1002        Hotel du Peyrou    Montpellier     141.90     4  2026-12-12 -> 2026-12-14
+    8  agence-sud   saint-roch-O-1002    Hotel Saint-Roch   Montpellier     141.90     4  2026-12-12 -> 2026-12-14
+    9  agence-test-secret peyrou-O-1002        Hotel du Peyrou    Montpellier     141.90     4  2026-12-12 -> 2026-12-14
+   10  agence-test-secret saint-roch-O-1002    Hotel Saint-Roch   Montpellier     141.90     4  2026-12-12 -> 2026-12-14
+   11  agence-nord  peyrou-O-1002        Hotel du Peyrou    Montpellier     161.25     4  2026-12-12 -> 2026-12-14
+   12  agence-nord  saint-roch-O-1002    Hotel Saint-Roch   Montpellier     161.25     4  2026-12-12 -> 2026-12-14
+  12 offre(s), de la moins chère à la plus chère
+
+1. chercher et comparer des offres
+2. consulter une offre de la dernière liste
+3. réserver une offre de la dernière liste
+4. rejouer la dernière demande de réservation (même clé)
+5. retrouver une réservation
+0. quitter
+> 
+### saisie : 2 (consulter), offre n° 1
+numéro de l'offre (1 à 12) : 
+  agence           : agence-sud
+  référence        : peyrou-O-1001
+  hôtel            : Hotel du Peyrou (Montpellier)
+  séjour           : 2026-12-12 -> 2026-12-14
+  personnes        : 2, lits : 1
+  petit-déjeuner   : oui
+  prix de l'agence : 97.90
+
+1. chercher et comparer des offres
+2. consulter une offre de la dernière liste
+3. réserver une offre de la dernière liste
+4. rejouer la dernière demande de réservation (même clé)
+5. retrouver une réservation
+0. quitter
+> 
+### saisie : 3 (réserver), offre n° 1, Ada Lovelace
+numéro de l'offre (1 à 12) :   offre peyrou-O-1001 chez agence-sud, 97.90
+prénom : nom : nombre de personnes [2] : 
+  réservation CRÉÉE
+  référence  : peyrou-B-1001  (agence agence-sud)
+  offre      : peyrou-O-1001
+  voyageur   : Ada Lovelace, 2 personne(s)
+  prix       : 97.90
+  état       : CONFIRMED
+
+1. chercher et comparer des offres
+2. consulter une offre de la dernière liste
+3. réserver une offre de la dernière liste
+4. rejouer la dernière demande de réservation (même clé)
+5. retrouver une réservation
+0. quitter
+> 
+### saisie : 4 (rejouer la même demande : même clé)
+  rejeu de la demande, clé 639d02fe-6fe7-47e9-982f-6e8e7d85fa3d
+
+  réservation DÉJÀ ENREGISTRÉE : la même clé a été reconnue, rien n'a été réservé une seconde fois
+  référence  : peyrou-B-1001  (agence agence-sud)
+  offre      : peyrou-O-1001
+  voyageur   : Ada Lovelace, 2 personne(s)
+  prix       : 97.90
+  état       : CONFIRMED
+
+1. chercher et comparer des offres
+2. consulter une offre de la dernière liste
+3. réserver une offre de la dernière liste
+4. rejouer la dernière demande de réservation (même clé)
+5. retrouver une réservation
+0. quitter
+> 
+### saisie : 3 (réserver), offre n° 5 = la MÊME chambre (peyrou-O-1001) via agence-nord, Grace Hopper
+numéro de l'offre (1 à 12) :   offre peyrou-O-1001 chez agence-nord, 111.25
+prénom : nom : nombre de personnes [2] :   REFUS : agence-nord refuse : L'offre n'est pas disponible
+
+1. chercher et comparer des offres
+2. consulter une offre de la dernière liste
+3. réserver une offre de la dernière liste
+4. rejouer la dernière demande de réservation (même clé)
+5. retrouver une réservation
+0. quitter
+> 
+### saisie : 3 (réserver), offre n° 4 (saint-roch-O-1001) via agence-test-secret, Alan Turing : secret erroné
+### (que rien n'est alors réservé chez l'hôtel est montré par releves/A7.1_502_secret_agence_refuse.txt)
+numéro de l'offre (1 à 12) :   offre saint-roch-O-1001 chez agence-test-secret, 97.90
+prénom : nom : nombre de personnes [2] :   PANNE [ERREUR_SERVEUR] : agence-test-secret (http://localhost:8203) a répondu 502 : Erreur de nature: ACCES_REFUSE, saint-roch (http://localhost:8102) refuse le secret de l'agence : Secret inconnu
+
+1. chercher et comparer des offres
+2. consulter une offre de la dernière liste
+3. réserver une offre de la dernière liste
+4. rejouer la dernière demande de réservation (même clé)
+5. retrouver une réservation
+0. quitter
+> 
+### saisie : 5 (retrouver), réservation n° 1 de la session
+  réservations de cette session :
+    1. agence-sud  peyrou-B-1001
+numéro, ou nom d'agence pour une autre réservation : 
+  référence  : peyrou-B-1001  (agence agence-sud)
+  offre      : peyrou-O-1001
+  voyageur   : Ada Lovelace, 2 personne(s)
+  prix       : 97.90
+  état       : CONFIRMED
+
+1. chercher et comparer des offres
+2. consulter une offre de la dernière liste
+3. réserver une offre de la dernière liste
+4. rejouer la dernière demande de réservation (même clé)
+5. retrouver une réservation
+0. quitter
+> 
+### événement : saint-roch est relancé LENT (--hotel.latence=5s), au-delà du délai des agences (2 s)
+
+### saisie : 1 (comparer) : défaillance partielle (saint-roch trop lent pour les trois agences)
+ville (vide = toutes) : arrivée AAAA-MM-JJ (vide = indifférent) : départ  AAAA-MM-JJ (vide = indifférent) : nombre de personnes (vide = indifférent) : 
+   N°  AGENCE       RÉFÉRENCE            HÔTEL              VILLE             PRIX  PERS  SÉJOUR                 
+    1  agence-sud   peyrou-O-1002        Hotel du Peyrou    Montpellier     141.90     4  2026-12-12 -> 2026-12-14
+    2  agence-test-secret peyrou-O-1002        Hotel du Peyrou    Montpellier     141.90     4  2026-12-12 -> 2026-12-14
+    3  agence-nord  peyrou-O-1002        Hotel du Peyrou    Montpellier     161.25     4  2026-12-12 -> 2026-12-14
+  3 offre(s), de la moins chère à la plus chère
+
+  N'ont pas répondu :
+    - agence-sud / saint-roch [TROP_LENT] Erreur de nature: TROP_LENT, nom: saint-roch(http://localhost:8102):Request cancelled
+    - agence-nord / saint-roch [TROP_LENT] Erreur de nature: TROP_LENT, nom: saint-roch(http://localhost:8102):Request cancelled
+    - agence-test-secret / saint-roch [TROP_LENT] Erreur de nature: TROP_LENT, nom: saint-roch(http://localhost:8102):Request cancelled
+
+1. chercher et comparer des offres
+2. consulter une offre de la dernière liste
+3. réserver une offre de la dernière liste
+4. rejouer la dernière demande de réservation (même clé)
+5. retrouver une réservation
+0. quitter
+> 
+### événement : l'hôtel peyrou est ARRÊTÉ puis REDÉMARRÉ (même base H2 ./data/hotel-8101)
+
+### saisie : 5 (retrouver), réservation n° 1 après le redémarrage
+  réservations de cette session :
+    1. agence-sud  peyrou-B-1001
+numéro, ou nom d'agence pour une autre réservation : 
+  référence  : peyrou-B-1001  (agence agence-sud)
+  offre      : peyrou-O-1001
+  voyageur   : Ada Lovelace, 2 personne(s)
+  prix       : 97.90
+  état       : CONFIRMED
+
+1. chercher et comparer des offres
+2. consulter une offre de la dernière liste
+3. réserver une offre de la dernière liste
+4. rejouer la dernière demande de réservation (même clé)
+5. retrouver une réservation
+0. quitter
+> 
+### événement : agence-nord est ARRÊTÉE
+
+### saisie : 1 (comparer)
+ville (vide = toutes) : arrivée AAAA-MM-JJ (vide = indifférent) : départ  AAAA-MM-JJ (vide = indifférent) : nombre de personnes (vide = indifférent) : 
+   N°  AGENCE       RÉFÉRENCE            HÔTEL              VILLE             PRIX  PERS  SÉJOUR                 
+    1  agence-sud   peyrou-O-1002        Hotel du Peyrou    Montpellier     141.90     4  2026-12-12 -> 2026-12-14
+    2  agence-test-secret peyrou-O-1002        Hotel du Peyrou    Montpellier     141.90     4  2026-12-12 -> 2026-12-14
+  2 offre(s), de la moins chère à la plus chère
+
+  N'ont pas répondu :
+    - agence-sud / saint-roch [TROP_LENT] Erreur de nature: TROP_LENT, nom: saint-roch(http://localhost:8102):Request cancelled
+    - agence-nord [INJOIGNABLE] agence-nord (http://localhost:8202) : Connection refused
+    - agence-test-secret / saint-roch [TROP_LENT] Erreur de nature: TROP_LENT, nom: saint-roch(http://localhost:8102):Request cancelled
+
+1. chercher et comparer des offres
+2. consulter une offre de la dernière liste
+3. réserver une offre de la dernière liste
+4. rejouer la dernière demande de réservation (même clé)
+5. retrouver une réservation
+0. quitter
+> 
+### saisie : 0 (quitter)
+
+au revoir
+
+### arrêt : Ctrl+C (SIGTERM) sur chaque service
+tous les services sont arrêtés ; bases conservées : hotel-8101.mv.db hotel-8102.mv.db 
