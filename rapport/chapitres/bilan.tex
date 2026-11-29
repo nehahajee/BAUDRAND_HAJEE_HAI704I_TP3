@@ -1,14 +1,16 @@
-% Commun. Synthèse + regard critique (sujet § 4.1, points 10 et 11), en listes.
+% Commun. Synthèse + regard critique (sujet § 4.1, points 10 et 11).
 \section{Bilan}
 
 \subsection{Ce qui fonctionne, ce qui ne fonctionne pas}
-\afaire{liste courte ; dire pourquoi pour ce qui ne marche pas}
+
+Les points de contrôle de A1 à A8 sont atteints, et l'application tourne en processus séparés avec deux hôtels, deux agences et le comparateur. Une réservation se crée, se relit à l'URI annoncée, se rejoue sans doublon, se modifie sous condition et s'annule. Une agence au secret erroné est refusée sans que rien ne soit réservé, un hôtel lent ou arrêté ne fait pas échouer la recherche, et les réservations survivent au redémarrage d'un hôtel. Les 54 tests du métier passent, et le relevé \code{A8.5\_chaine\_complete} rejoue toute la chaîne depuis une base vide. Nous avons aussi réalisé le bonus D sur la photo d'une offre. Redemandée avec son \code{ETag}, elle passe de 200 à 304 sans corps, ce qui économise 99,9~\% des octets d'après nos mesures, et elle porte un \code{Cache-Control} d'un jour justifié dans la section consacrée au bonus. Les autres bonus (B, C, E et F) n'ont pas été traités.
+
+Trois points restent en deçà de ce que nous voulions. La modification et l'annulation d'une réservation existent chez l'hôtel mais ne passent ni par l'agence ni par la CLI. L'étape A8.2 ne les demandait pas, mais le récapitulatif du sujet souhaite que toutes les fonctionnalités soient accessibles depuis la CLI, et il aurait fallu que l'agence relaie \code{ETag} et \code{If-Match} jusqu'au comparateur. Ensuite, l'agence interroge ses hôtels l'un après l'autre, et le comparateur ses agences de même. Le temps de réponse reste borné par les délais, mais deux hôtels lents coûtent deux délais au lieu d'un. Enfin, l'hôtel ne sait pas répondre 500 sur commande, et ce cas a été vérifié avec un petit serveur de test plutôt qu'avec l'hôtel du projet.
 
 \subsection{Difficultés}
-% Seulement celles qui ont appris quelque chose, et comment elles ont été résolues.
-\afaire{difficultés}
+
+La plus instructive a été de distinguer un hôtel lent d'un hôtel injoignable. Les deux arrivent par la même exception, et nous avons dû examiner sa cause, puis traiter à part le délai de connexion, qui ressemble à un délai mais signale un hôtel injoignable. Le rejeu nous a aussi appris l'importance de l'ordre des contrôles. Si l'hôtel vérifie la disponibilité avant la clé, le rejeu voit la chambre prise par sa propre première demande et répond 409. Nous avons rencontré la même idée un niveau au-dessus. Si l'agence fabriquait sa propre clé au lieu de transmettre celle du comparateur, un rejeu du comparateur deviendrait une nouvelle réservation. Les identifiants préfixés nous ont rappelé qu'un format doit se relire sans ambiguïté, un nom comme \code{saint-roch} rendant faux un découpage au premier tiret. Le passage à JPA a montré qu'un compteur d'identifiants en mémoire repart de zéro au redémarrage et écrase sans erreur les réservations existantes. Côté organisation, travailler à deux sur des branches séparées nous a obligés à fusionner souvent et à vérifier chaque fusion en reconstruisant les trois projets.
 
 \subsection{Ce qu'on améliorerait}
-% Et comment. Pistes relevées : synchronized limité à une instance, prochainId()
-% qui lit toute la table, deux save() sans transaction commune, W/ accepté.
-\afaire{améliorations}
+
+Interroger les hôtels et les agences en parallèle ramènerait le temps de réponse à celui du plus lent, plafonné par un seul délai. Relayer la modification et l'annulation par l'agence, en transmettant l'\code{ETag} de l'hôtel, rendrait toute l'API accessible depuis la CLI et montrerait le refus d'un état périmé à travers toute la chaîne. Les messages d'incident gagneraient à ne plus répéter la nature de la panne déjà portée par leur champ \code{nature}. La lecture des références devrait refuser au démarrage deux noms d'hôtels dont l'un commence par l'autre suivi d'un tiret, ou tester les noms les plus longs en premier. Côté hôtel, le \code{synchronized} qui protège la création ne vaut que pour une instance, et une contrainte d'unicité sur le couple agence et clé en base protégerait aussi plusieurs instances. \code{prochainId()} lit toute la table et serait avantageusement remplacé par une séquence. Les deux enregistrements d'une réservation, l'offre puis la réservation, devraient se faire dans une même transaction, pour qu'une panne entre les deux ne laisse pas une offre marquée prise sans réservation. Enfin, \code{If-Match} accepte un ETag faible (\code{W/}), alors qu'une modification conditionnelle devrait exiger une comparaison forte.

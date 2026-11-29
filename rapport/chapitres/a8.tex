@@ -25,5 +25,19 @@ Aucun contrôleur, aucune représentation, aucune classe du domaine n'a changé 
 Les réservations survivent à un redémarrage (relevés \code{A8\_*}) grâce au changement du compteur d’identifiants qui garantit que es nouvelles réservations ne réutilisent pas un identifiant existant et grâce à la base fichier et à \code{ddl-auto=update}.
 
 \subsection{CLI et tests}
+\label{sec:a8-tests}
 % Neha (A8.2).
-\afaire{ce que la CLI ignore (URL, codes de statut), ce que testent les tests}
+
+\paragraph{Un vrai parcours dans la CLI.}
+La CLI est celle du comparateur. Elle propose de chercher et comparer des offres, de consulter ou de réserver une offre de la dernière liste en la désignant par son numéro, de rejouer la dernière demande de réservation, et de retrouver une réservation. Rien n'y est écrit en dur, chaque étape dépend de ce que l'utilisateur a choisi à l'étape précédente. La console garde seulement l'état de la session, c'est-à-dire la dernière liste affichée, la dernière demande envoyée et les réservations faites. Pour chaque nouvelle réservation, le comparateur engendre une clé d'idempotence, et le choix \og rejouer \fg{} renvoie la même demande avec la même clé. C'est ainsi que la vidéo montre un rejeu sans doublon.
+
+\paragraph{Ce que la CLI ignore.}
+La console ne construit aucune URL et ne connaît aucun code de statut, tout cela vit dans \code{ClientAgence}. Elle ne voit que des objets du domaine et deux exceptions du comparateur, qu'elle affiche différemment. Un \code{REFUS} signifie qu'une agence a répondu non et dit pourquoi, une \code{PANNE} que personne n'a pu répondre. Une recherche dans les sources confirme qu'aucune classe de \code{cli}, \code{service} ou \code{domaine} n'importe Spring Web.
+
+Modifier et annuler une réservation existent chez l'hôtel (section~\ref{sec:a5-concurrence}) mais ne sont pas proposés par la CLI. L'étape A8.2 demande de réserver et de retrouver, et relayer une modification aurait obligé l'agence à faire suivre l'\code{ETag} et \code{If-Match} de l'hôtel jusqu'au comparateur. Nous avons préféré terminer et tester la chaîne de réservation complète, et nous revenons sur ce choix dans le bilan.
+
+\paragraph{Des tests du métier sans réseau ni base.}
+Les trois projets ont des tests automatisés qui n'ouvrent aucune connexion et ne démarrent aucune base, 54 au total, tous verts. Ils sont possibles parce que chaque service ne dépend que d'interfaces, \code{Hotel} pour l'agence, \code{Agence} pour le comparateur et les dépôts pour l'hôtel. Dans l'agence, un faux hôtel écrit en quelques lignes rend des offres ou tombe en panne, et note les appels qu'il reçoit. Les tests vérifient ainsi le résultat partiel et ses incidents, l'exception levée quand aucun hôtel ne répond, l'application de la marge, et surtout des propriétés qu'on ne voit pas dans une réponse HTTP. Une référence \code{saint-roch-O-1001} n'interroge que saint-roch, une référence inconnue n'interroge aucun hôtel, et la clé du comparateur arrive inchangée à l'hôtel. Le comparateur est testé de la même façon avec de fausses agences. Côté hôtel, le service des réservations est testé avec les dépôts en mémoire, pour la création, le rejeu d'une clé, l'offre déjà prise, la version périmée et l'annulation. Un de ces tests a d'ailleurs révélé un défaut, le message d'un incident répétant la nature de la panne déjà présente dans son champ \code{nature}.
+
+\paragraph{La chaîne de bout en bout.}
+Le relevé \code{A8.5\_chaine\_complete} rejoue toute la chaîne en processus séparés, à partir d'une base vide. Deux hôtels, trois agences dont une au secret erroné, puis le comparateur sont démarrés dans cet ordre. On y voit une recherche, une consultation, une réservation et sa référence, son rejeu sans doublon, le refus de la même chambre par une autre agence, le refus du secret erroné, un hôtel lent signalé par chaque agence, la réservation retrouvée après le redémarrage de l'hôtel, une agence arrêtée, et enfin l'arrêt de tous les services. Ce relevé nous a servi de scénario pour la vidéo.

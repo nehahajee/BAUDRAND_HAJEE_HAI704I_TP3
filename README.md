@@ -153,7 +153,7 @@ Les agences publient ces offres préfixées par l'hôtel (`peyrou-O-1001`).
 
 # Environnement de développement
 
-- Ethan : **À COMPLÉTER** (IDE et version)
+- Ethan : IntelliJ IDEA 2024.3.2.2 ; construction et lancement en ligne de commande (wrapper Maven)
 - Neha : IntelliJ IDEA 2024.3.2.2, macOS ; construction et lancement en ligne de commande (Maven 3.9.11)
 
 # Divers

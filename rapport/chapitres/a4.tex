@@ -1,6 +1,19 @@
 % Neha.
 \section{A4 --- L'agence, client REST}
-% L'essentiel : lecture du statut et des en-têtes (pas seulement du corps), délais,
-% traduction injoignable / lent / 500, métier sans Spring Web. Une phrase de
-% validation. La distinction refus/panne est discutée une seule fois, en A6.
-\afaire{décisions et validation}
+
+L'agence est un projet Maven séparé, qui ne connaît de l'hôtel que son API HTTP. Tout l'accès aux hôtels tient dans une seule classe, \code{ClientHotel}, et c'est la seule classe de l'agence qui importe Spring Web.
+
+\paragraph{Un client construit par injection, avec des délais.}
+Le \code{RestClient.Builder} fourni par Spring Boot est injecté, puis cloné pour chaque hôtel afin de lui donner sa propre \code{baseUrl}. Sur ce clone, nous fixons un délai de connexion et un délai de lecture explicites (\code{agence.delai}, 2~s par défaut) au moyen de \code{HttpClientSettings}. Sans ce délai, un hôtel qui accepte la connexion mais ne répond jamais bloquerait l'agence indéfiniment. Aucune adresse n'est écrite dans le code, elle vient toujours de la configuration.
+
+\paragraph{Lire le statut et les en-têtes, pas seulement le corps.}
+Chaque requête se termine par \code{toEntity(...)} et non par \code{body(...)}, pour garder le code de statut et les en-têtes. Le client s'en sert réellement. Un 200 à la place d'un 201 lui apprend qu'une réservation est un rejeu, et l'\code{ETag} lui donne la version de la réservation. Un corps vide là où l'hôtel aurait dû répondre quelque chose est signalé comme une réponse anormale, au lieu de laisser passer une valeur nulle.
+
+\paragraph{Traduire les échecs dans le vocabulaire de l'agence.}
+Une méthode privée \code{appeler(...)} reçoit la requête à exécuter et constitue le seul endroit où les exceptions de Spring sont interceptées. Elle les traduit en deux exceptions propres à l'agence, \code{RefusHotel} quand l'hôtel a répondu et refuse, \code{HotelIndisponible} quand il n'a pas pu répondre, avec une nature parmi \code{INJOIGNABLE}, \code{TROP\_LENT} et \code{ERREUR\_SERVEUR}. Un hôtel lent et un hôtel arrêté remontent tous deux par \code{ResourceAccessException}. Pour les séparer, nous examinons la cause la plus profonde, comme le conseille l'annexe~1~\cite{annexe1}, une \code{SocketTimeoutException} ou une \code{HttpTimeoutException} signalant un délai dépassé. Nous avons dû traiter à part \code{HttpConnectTimeoutException}, qui hérite de \code{HttpTimeoutException} mais signifie qu'aucune connexion n'a pu être établie, donc un hôtel injoignable et non lent. Le message d'erreur renvoyé par l'hôtel (le champ \code{detail} de son \code{problem+json}~\cite{rfc9457}) est conservé, pour que le refus dise pourquoi. La façon dont nous classons chaque réponse en refus ou en défaillance est discutée en section~\ref{sec:refus-defaillance}.
+
+\paragraph{Un métier qui ignore HTTP.}
+Le service de l'agence ne connaît que l'interface \code{Hotel}, dont \code{ClientHotel} est la réalisation HTTP. Comme dans l'exemple de l'annexe~2~\cite{annexe2}, trois types distincts représentent une offre. \code{OffreHotelVue} est notre lecture du JSON de l'hôtel et ne quitte pas le paquetage \code{client}, \code{Offre} est le type du métier, et \code{OffreVue} est ce que l'agence publie. Ni \code{service} ni \code{domaine} n'importent quoi que ce soit de Spring Web, ce que nous avons vérifié par une recherche dans les sources. C'est aussi ce qui permet de tester le service avec de faux hôtels, sans réseau (section~\ref{sec:a8-tests}).
+
+\paragraph{Validation.}
+Les relevés \code{A4\_*} ont été pris avec l'agence lancée seule dans son processus et un seul hôtel configuré. Une offre existante donne 200, une offre inconnue un refus 404 qui reprend le message de l'hôtel, un hôtel arrêté une panne 502 en 0,06~s, un hôtel lent une panne 504 coupée à 2,1~s par le délai, et un hôtel qui répond 500 une panne 502. Pour ce dernier cas, l'hôtel du projet ne sachant pas répondre 500 sur commande, nous avons utilisé un petit serveur de test. Dans aucun de ces cas la console de l'agence n'affiche de trace d'exception brute (\code{A4\_console\_sans\_trace}).

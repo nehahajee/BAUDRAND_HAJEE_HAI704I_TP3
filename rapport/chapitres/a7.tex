@@ -1,6 +1,51 @@
 % Neha.
 \section{A7 --- L'API de l'agence et le comparateur}
-% L'essentiel : où s'applique la marge et pourquoi le prix de base ne sort pas,
-% identifiants préfixés par l'hôtel, propagation du secret et de la clé.
-% Preuve : deux agences, deux prix (un extrait ou une ligne de tableau).
-\afaire{décisions et validation}
+
+\subsection{L'agence publie son API}
+
+L'agence est serveur pour le comparateur et client pour les hôtels. Elle reprend le vocabulaire de l'hôtel, avec \code{GET /api/v1/offers} pour la recherche, \code{GET /api/v1/offers/\{ref\}} pour une offre, \code{POST /api/v1/bookings} pour réserver et \code{GET /api/v1/bookings/\{ref\}} pour relire une réservation. Le comparateur ne parle qu'à l'agence, et l'API de l'agence couvre donc tout ce dont il a besoin. Ses représentations restent les siennes. Elles ne contiennent ni l'adresse d'un hôtel, ni son prix, et les liens qu'elles portent pointent vers l'agence.
+
+\paragraph{Relayer une réservation.}
+L'agence retrouve l'hôtel grâce à la référence de l'offre (voir plus bas), puis lui transmet la demande avec deux en-têtes. Le premier est l'en-tête \code{Authorization} au schéma \code{Bearer}, qui porte le secret de l'agence, pris dans sa configuration (\code{agence.secret}, ou la variable d'environnement \code{AGENCE\_SECRET}), ce qui permet à deux agences lancées avec le même jar d'avoir deux secrets. Le second est la clé d'idempotence reçue du comparateur, transmise telle quelle. L'agence n'en fabrique jamais, car une clé régénérée à chaque passage ferait d'un rejeu du comparateur une nouvelle demande pour l'hôtel, et la chambre serait réservée deux fois. La clé est donc obligatoire (400 sinon). L'agence lit le statut de l'hôtel et le reproduit, 201 avec un en-tête \code{Location} vers sa propre URI pour une création, 200 avec \code{Idempotent-Replay} pour un rejeu. Les refus de l'hôtel gardent leur sens (404, 409, 422, 403), et un secret refusé devient un 502, pour la raison donnée en section~\ref{sec:refus-defaillance}.
+
+\begin{http}
+POST /api/v1/bookings    Idempotency-Key: demo-a7-1    {"offerId":"saint-roch-O-1001", ...}
+HTTP/1.1 201
+Location: http://localhost:8201/api/v1/bookings/saint-roch-B-1001
+ETag: "1"                                    "price":97.90
+(même requête rejouée)   HTTP/1.1 200   Idempotent-Replay: true
+\end{http}
+
+Les relevés \code{A7.1\_*} montrent la création, le rejeu, l'absence de seconde réservation chez l'hôtel, le refus 409 d'une chambre déjà prise, le 404 d'une offre inexistante, le 400 sans clé, le 422 d'une demande invalide, le 403 d'une réservation lue par une autre agence, et le 502 d'une agence au secret erroné, après lequel l'offre est toujours disponible chez l'hôtel.
+
+\subsection{La marge}
+
+La marge est une règle du métier, et elle s'applique dans le service, jamais dans la vue ni dans le client. Un petit type du domaine, \code{Marge}, calcule le prix de l'agence à partir de celui de l'hôtel, en \code{BigDecimal} arrondi au centime, puisqu'un \code{double} produit des prix comme 97.90000000000001. Toute offre et toute réservation qui sort du service passe par lui. Le prix de base ne sort donc jamais du service, et la représentation ne peut pas le laisser fuir par erreur, puisqu'elle ne le reçoit pas. Le pourcentage est une propriété (\code{agence.marge-pourcent}), une marge négative étant refusée au démarrage.
+
+\begin{center}\small
+\begin{tabular}{lccc}
+  \toprule
+  Offre & Hôtel & agence-sud (10 \%) & agence-nord (25 \%) \\
+  \midrule
+  \code{peyrou-O-1001} & 89.00 & 97.90 & 111.25 \\
+  \code{peyrou-O-1002} & 129.00 & 141.90 & 161.25 \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Les relevés \code{A7.2\_*} montrent la même chambre à 89.00 chez l'hôtel et à 97.90 et 111.25 chez deux agences lancées avec le même jar. Nous avons aussi vérifié qu'aucun prix d'hôtel n'apparaît tel quel dans les réponses des agences.
+
+\subsection{Des identifiants uniques à travers les hôtels}
+
+Chaque hôtel numérote ses offres chez lui, et deux hôtels du projet emploient les mêmes identifiants (\code{O-1001}\dots). L'agence publie donc une référence formée du nom de l'hôtel dans l'agence et de l'identifiant chez cet hôtel, comme \code{saint-roch-O-1001}. Pour la relire, découper au premier tiret ne fonctionne pas, puisque le nom \code{saint-roch} et l'identifiant \code{O-1001} en contiennent eux-mêmes. L'agence cherche donc parmi les noms d'hôtels qu'elle connaît celui par lequel la référence commence. Cette règle est réunie dans un seul type, \code{ReferenceOffre}, qui sert aussi pour les réservations (\code{peyrou-B-1001}). Pour le comparateur, la référence est opaque, il la recopie sans la découper.
+
+Deux 404 se distinguent alors par leur \code{type}. Avec le type \code{refus-hotel}, l'hôtel a été interrogé et n'a pas cette offre. Avec le type \code{offre-inconnue}, la référence ne désigne aucun hôtel de l'agence, et l'agence répond sans interroger personne. Les relevés \code{A7.3\_*} montrent \code{peyrou-O-1001} et \code{saint-roch-O-1001} dans la même recherche, chacune consultée auprès du bon hôtel, et les deux sortes de 404.
+
+\subsection{Le comparateur}
+
+Le comparateur est un troisième projet Maven, une application Spring Boot sans serveur web, organisée comme l'agence. Seul \code{ClientAgence} y parle HTTP. Le service agrège les offres de toutes les agences et les classe par prix croissant. Une offre y est identifiée par le couple agence et référence, puisque la même chambre arrive par deux agences à deux prix. Son délai d'attente (5~s) est plus long que celui de l'agence vers ses hôtels (2~s). Avec un délai plus court, une agence qui attend un hôtel lent serait prise à tort pour une agence lente, et ses offres seraient perdues.
+
+Le comparateur survit à une agence absente de la même manière que l'agence survit à un hôtel absent, par un \code{try}/\code{catch} dans la boucle et une liste d'incidents nommés. Il relaie aussi les incidents que chaque agence signale pour ses hôtels, sous la forme \og agence-sud / saint-roch \fg{}, afin que rien ne soit caché d'un niveau à l'autre.
+
+\paragraph{Validation.}
+Le relevé \code{A7\_point\_de\_controle} a été pris avec deux hôtels, deux agences et le comparateur lancés simultanément dans cinq processus. Dans une même session, la chambre \code{peyrou-O-1001} apparaît à 97.90 chez agence-sud et à 111.25 chez agence-nord. Après l'arrêt d'agence-nord, la comparaison suivante rend les offres d'agence-sud et nomme agence-nord comme injoignable.

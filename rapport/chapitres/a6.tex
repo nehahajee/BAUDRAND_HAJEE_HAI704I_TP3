@@ -2,10 +2,49 @@
 \section{A6 --- Plusieurs hôtels, défaillance partielle}
 
 \subsection{Refus métier ou défaillance}
-% DISCUSSION OBLIGATOIRE n°4 (avec A4) : comment l'agence fait la différence.
-\afaire{discussion}
+\label{sec:refus-defaillance}
+
+Notre critère est de savoir si l'hôtel a pris une décision sur la demande. S'il a répondu par un code 4xx, il a compris la demande et il la refuse, par exemple parce que l'offre n'existe pas ou qu'elle est déjà prise. C'est un refus métier, porté par \code{RefusHotel}. Le client y peut quelque chose, en choisissant une autre offre ou en corrigeant sa demande, et l'agence lui transmet donc le refus avec le code qui en dit le sens (404, 409, 422 ou 403) et le message de l'hôtel. Pour ne pas faire dépendre le métier de HTTP, le refus porte un motif (\code{INTROUVABLE}, \code{CONFLIT}, \code{DEMANDE\_INVALIDE}, \code{INTERDIT}) et non le code reçu, et c'est la couche API de l'agence qui choisit son propre code.
+
+S'il n'y a pas eu de décision, c'est une défaillance, portée par \code{HotelIndisponible}. L'hôtel n'a pas répondu dans le délai, la connexion a été refusée, ou il a répondu 5xx, c'est-à-dire qu'il a reçu la demande sans pouvoir la traiter. Le client n'y est pour rien, l'agence non plus, et c'est un incident de ce fournisseur. Le seul cas délicat est le 401. L'hôtel a bien répondu, mais il refuse le secret de l'agence. Ce n'est pas un refus de la demande du client, qui ne peut pas le corriger, c'est la configuration de l'agence qui est en cause. Nous le traitons donc comme une défaillance en amont, de nature \code{ACCES\_REFUSE}, que l'agence rend en 502.
+
+La règle tient en quelques lignes, dans la méthode par laquelle passent toutes les requêtes vers un hôtel.
+
+\begin{lstlisting}[style=java]
+} catch (RestClientResponseException e) {       // l'hôtel a répondu
+    if (statut == 401)                          // secret refusé : l'agence est en cause
+        throw new HotelIndisponible(Panne.ACCES_REFUSE, ...);
+    if (e.getStatusCode().is4xxClientError())   // il a décidé : refus métier
+        throw new RefusHotel(motif(statut), detail(e));
+    throw new HotelIndisponible(Panne.ERREUR_SERVEUR, ...);   // 5xx : panne
+} catch (ResourceAccessException e) {           // l'hôtel n'a pas répondu
+    throw new HotelIndisponible(delai ? Panne.TROP_LENT : Panne.INJOIGNABLE, ...);
+}
+\end{lstlisting}
+
+Cette distinction conditionne tout le reste. Une défaillance n'empêche pas l'agence de rendre ce qu'elle a obtenu des autres hôtels, alors qu'un refus est la réponse à la question posée.
 
 \subsection{Résultat partiel et code rendu}
-% L'essentiel : forme du résultat (offres + incidents nommés), 502/503/504 et
-% pourquoi. Preuve : hôtel lent + hôtel arrêté (extrait court).
-\afaire{décisions et validation}
+
+\paragraph{Des hôtels configurables.}
+La liste des hôtels interrogés est dans la configuration de l'agence (\code{agence.hotels[i].nom} et \code{.base}), lue par une classe \code{@ConfigurationProperties}. Une classe d'assemblage fabrique un \code{ClientHotel} par entrée et fournit la liste au service. Ajouter un hôtel revient à relancer l'agence avec une propriété de plus, sans recompiler. Nous l'avons vérifié en ajoutant un troisième hôtel en ligne de commande au même jar. Chaque hôtel porte un nom court choisi par l'agence, qui sert à nommer les incidents et à préfixer les références (A7.3).
+
+\paragraph{La forme du résultat.}
+Le service parcourt les hôtels avec un \code{try}/\code{catch} placé dans la boucle et non autour, de sorte que la panne d'un hôtel n'interrompt pas l'interrogation des suivants. Il accumule deux listes, les offres obtenues et les incidents, et l'agence publie les deux dans une même enveloppe. Chaque incident nomme l'hôtel et la nature de la panne. Une liste silencieusement incomplète ferait croire au client qu'il n'existe pas d'autre offre, alors que certains hôtels n'ont simplement pas été consultés.
+
+\begin{http}
+GET /api/v1/offers          (peyrou normal, saint-roch lent, antigone arrêté)
+HTTP/1.1 200                                   temps total 2,2 s
+{"elements":[ ...4 offres de peyrou... ], "total":4,
+ "incidents":[{"hotel":"saint-roch","nature":"TROP_LENT", ...},
+              {"hotel":"antigone","nature":"INJOIGNABLE", ...}]}
+\end{http}
+
+\paragraph{Le code rendu.}
+Tant qu'au moins un hôtel a répondu, l'agence rend 200. Un hôtel qui répond sans aucune offre disponible n'est pas une panne, et un résultat vide est alors une vraie réponse. Quand aucun hôtel n'a pu répondre, l'agence n'a rien à rendre et le dit avec un code de passerelle, en \code{problem+json} et avec la liste des incidents. Elle rend 504 si tous les hôtels ont dépassé le délai, et 502 dans les autres cas. Nous avons écarté 500, qui ferait croire à une erreur de l'agence elle-même, et 503, qui annoncerait l'agence indisponible alors qu'elle fonctionne. Ces deux codes 5xx de passerelle disent que le problème est en amont.
+
+\paragraph{Simuler un hôtel lent.}
+Pour obtenir un hôtel lent, nous avons ajouté à l'hôtel un filtre HTTP (\code{LatenceSimulee}) qui attend \code{hotel.latence} avant de traiter chaque requête, sans rien modifier d'autre. La valeur par défaut est nulle. Ce \code{Thread.sleep} est volontaire et se trouve côté serveur, pour simuler une panne sur demande. Il n'a rien à voir avec l'attente côté client que l'énoncé proscrit.
+
+\paragraph{Validation.}
+Avec un hôtel normal, un hôtel lent (5~s, au-delà du délai de 2~s) et un hôtel arrêté, l'agence répond 200 en 2,2~s avec les quatre offres de l'hôtel debout et les deux incidents nommés (\code{A6\_200\_resultat\_partiel}). Sans hôtel debout, elle rend 502 (\code{A6\_502\_amont\_indisponible}), et 504 quand les deux hôtels sont lents (\code{A6\_504\_amont\_trop\_lent}). Un hôtel qui répond 500, simulé par le serveur de test de A4, apparaît comme incident \code{ERREUR\_SERVEUR} sans faire échouer la recherche. Ce dernier relevé montre aussi une limite de notre réalisation. Les hôtels sont interrogés l'un après l'autre, si bien que deux hôtels lents coûtent deux délais, soit 4,1~s. Les interroger en parallèle ramènerait le temps à un seul délai.
