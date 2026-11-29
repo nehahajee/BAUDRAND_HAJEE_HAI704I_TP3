@@ -3,4 +3,4 @@
 target/
 donnees/
 *.mv.db
-.DS_Store
+.DS_Storedata/
